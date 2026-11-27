@@ -1,0 +1,18 @@
+{
+  "name": "hpc-ssh",
+  "description": "Protects remote simulation/run directories and gates non-read-only SSH commands to configured HPC hosts.",
+  "deny_shell": [
+    {
+      "id": "hpc-ssh.protect-runs",
+      "pattern": "\\b(rm|mv)\\b[^|;&\\n]*(~/runs-[0-9A-Za-z_.-]+|/runs-[0-9A-Za-z_.-]+)",
+      "reason": "Deleting or moving completed run directories (runs-*) is blocked."
+    },
+    {
+      "id": "hpc-ssh.protect-active-scripts",
+      "pattern": "\\bssh\\b[^\\n]*(>|sed\\s+-i|tee\\b)[^\\n]*(Allrun|run_sweep\\.sh|submit\\.sh|sweep[^\\s]*\\.txt)",
+      "reason": "Editing active remote job/sweep scripts over SSH is blocked."
+    }
+  ],
+  "hpc_ssh_guard": true,
+  "hpc_hosts": []
+}

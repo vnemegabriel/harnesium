@@ -1,0 +1,11 @@
+{
+  "name": "latex",
+  "description": "LaTeX build hygiene and unverified [F] evidence-mark guard on manuscript files.",
+  "builtin_checks": [
+    {
+      "id": "latex.unverified-tags",
+      "check": "latex_unverified_tags",
+      "globs": ["**/*.tex"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "markdown-docs",
+  "description": "Verify all relative Markdown links resolve on disk when Markdown files change.",
+  "builtin_checks": [
+    {
+      "id": "markdown-docs.links",
+      "check": "markdown_links",
+      "globs": ["**/*.md"]
+    }
+  ]
+}

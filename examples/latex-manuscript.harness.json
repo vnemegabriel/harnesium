@@ -1,0 +1,14 @@
+{
+  "profiles": ["base", "latex", "markdown-docs", "hpc-ssh"],
+  "hpc_hosts": ["hpc-cluster"],
+  "state_files": ["TODO.md", "DECISIONS.md"],
+  "read_only": ["raw/"],
+  "gates": [
+    {
+      "name": "manuscript-pdf-build",
+      "globs": ["manuscript/**/*.tex"],
+      "command": "make -C manuscript",
+      "timeout": 45
+    }
+  ]
+}

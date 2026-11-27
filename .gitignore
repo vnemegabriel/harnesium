@@ -1,0 +1,7 @@
+# Ephemeral state, local telemetry & machine-local repo mappings
+state/
+events.jsonl
+local_repos.json
+__pycache__/
+*.pyc
+.pytest_cache/

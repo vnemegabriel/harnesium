@@ -1,0 +1,18 @@
+{
+  "name": "openfoam",
+  "description": "Deterministic OpenFOAM traps: generated artifact staging, LC_ALL=C in awk, banner */, and FOAM FATAL logs.",
+  "deny_shell": [
+    {
+      "id": "openfoam.no-stage-artifacts",
+      "pattern": "\\bgit\\s+add\\b[^|;&\\n]*(constant/polyMesh|processor[0-9]|postProcessing/|\\blog\\.[A-Za-z0-9_.-]+)",
+      "reason": "Do not stage generated OpenFOAM artifacts (polyMesh, processor*, postProcessing, log.*)."
+    }
+  ],
+  "builtin_checks": [
+    {
+      "id": "openfoam.hygiene",
+      "check": "openfoam_hygiene",
+      "globs": ["**/*.sh", "**/system/*", "**/constant/*", "**/0.orig/*", "**/log.*"]
+    }
+  ]
+}

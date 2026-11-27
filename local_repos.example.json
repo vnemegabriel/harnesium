@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy to local_repos.json (gitignored) to attach profiles to external/shared repos without committing .agents/harness.json into them.",
+  "/path/to/shared-team-repo": {
+    "profiles": ["base", "openfoam", "hpc-ssh"],
+    "hpc_hosts": ["hpc-cluster"],
+    "state_files": ["STATUS.md"]
+  }
+}

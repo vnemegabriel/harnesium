@@ -1,0 +1,5 @@
+{
+  "name": "clean-room",
+  "description": "Blocks writing restricted IP boundary terms or source paths configured in the repo manifest.",
+  "clean_room_enabled": true
+}

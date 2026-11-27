@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harnesium — Deterministic Agent Harness Architecture Guide</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8fafc; --content: #f1f5f9; --card: #ffffff; --sidebar: #f1f5f9;
+      --border: #cbd5e1; --card-border: #e2e8f0; --foreground: #0f172a;
+      --muted-foreground: #475569; --code-foreground: #1e293b;
+      --primary: #2563eb; --primary-foreground: #ffffff;
+      --success: #15803d; --warning: #b45309; --error: #b91c1c;
+      --chart-1: #2563eb; --chart-2: #7c3aed; --chart-3: #0891b2; --chart-4: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120; --content: #111827; --card: #161f32; --sidebar: #0f172a;
+        --border: #334155; --card-border: #1e293b; --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8; --code-foreground: #e2e8f0;
+        --primary: #60a5fa; --primary-foreground: #0b1120;
+        --success: #4ade80; --warning: #fbbf24; --error: #f87171;
+        --chart-1: #60a5fa; --chart-2: #a78bfa; --chart-3: #22d3ee; --chart-4: #fbbf24;
+      }
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.15s ease, stroke-width 0.15s ease;
+    }
+    .svg-node:hover {
+      opacity: 0.92;
+    }
+    .svg-node.active rect {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-5 py-6 space-y-5">
+
+    <!-- Header + 3-Minute Grasp Banner -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-5 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--card-border)] pb-4">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">
+            <span>Architecture Guide</span>
+            <span>/</span>
+            <span class="text-[var(--primary)]">Deterministic Engineering Harness</span>
+          </div>
+          <h1 class="text-2xl font-semibold mt-1">Harnesium — Dual-Runtime Deterministic Agent Harness</h1>
+          <p class="text-xs font-mono text-[var(--muted-foreground)] mt-1">
+            Root: $HARNESIUM_ROOT &middot; Runtime: Python 3 Stdlib (Zero External Deps) &middot; Surfaces: Antigravity + Claude Code
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)]">MIT Licensed</span>
+          <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--success)]">6 Day-0 Profiles</span>
+          <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--primary)]">RRSI Telemetry</span>
+        </div>
+      </div>
+
+      <!-- 3-Minute Orientation Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
+        <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">1. Why Harnesium Exists</div>
+          <p class="text-[var(--muted-foreground)]">
+            Prose rules in Markdown decay over long sessions and drift across agent runtimes. Harnesium moves deterministic safety, IP clean-room boundaries, and fast verification into executable hooks, while isolating multi-round tasks in fresh-context orchestrators.
+          </p>
+        </div>
+        <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">2. How the System Fits Together</div>
+          <p class="text-[var(--muted-foreground)]">
+            One global engine in <code class="text-[var(--code-foreground)]">$HARNESIUM_ROOT</code> adapts both wire formats, merges reusable domain profiles with a small per-repo manifest, gates <code class="text-[var(--code-foreground)]">PreToolUse</code> and <code class="text-[var(--code-foreground)]">Stop</code>, and logs outcomes to <code class="text-[var(--code-foreground)]">events.jsonl</code> for Regularized Rule Self-Improvement (RRSI).
+          </p>
+        </div>
+        <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)]">
+          <div class="font-semibold text-[var(--foreground)] mb-1">3. How to Use This Guide</div>
+          <p class="text-[var(--muted-foreground)]">
+            Explore the 5 tabs below: click nodes on the System Map, test dual-runtime outputs in the Wire Simulator, assemble a <code class="text-[var(--code-foreground)]">.agents/harness.json</code> in the Profile Builder, inspect the File Tree, and follow the 5-step Adoption Checklist.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2" role="tablist">
+      <button class="tab-btn px-3.5 py-2 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]" role="tab" aria-selected="true" data-tab="overview">
+        1. System Map &amp; Design Principles
+      </button>
+      <button class="tab-btn px-3.5 py-2 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]" role="tab" aria-selected="false" data-tab="loops">
+        2. Hybrid Loop &amp; Wire Simulator
+      </button>
+      <button class="tab-btn px-3.5 py-2 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]" role="tab" aria-selected="false" data-tab="profiles">
+        3. Profiles &amp; Manifest Builder
+      </button>
+      <button class="tab-btn px-3.5 py-2 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]" role="tab" aria-selected="false" data-tab="adapter">
+        4. Wire Adapter &amp; File Tree
+      </button>
+      <button class="tab-btn px-3.5 py-2 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]" role="tab" aria-selected="false" data-tab="rollout">
+        5. 5-Step Adoption Checklist
+      </button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW & INTERACTIVE SYSTEM MAP -->
+    <section id="tab-overview" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- SVG Architecture Diagram -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold">Interactive Architecture Map (Click Any Block to Inspect)</h2>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">Dual-Runtime Layered Flow</span>
+          </div>
+          <svg viewBox="0 0 760 440" class="w-full h-auto" role="img" aria-label="Harnesium Architecture Diagram">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+              </marker>
+            </defs>
+
+            <!-- Layer Labels -->
+            <text x="12" y="20" font-size="12" font-family="monospace" fill="var(--muted-foreground)">LAYER 1: AGENT RUNTIMES</text>
+            <text x="12" y="136" font-size="12" font-family="monospace" fill="var(--muted-foreground)">LAYER 2: HARNESIUM ENGINE ($HARNESIUM_ROOT)</text>
+            <text x="12" y="324" font-size="12" font-family="monospace" fill="var(--muted-foreground)">LAYER 3: WORKSPACES, MANIFESTS &amp; LEDGERS</text>
+
+            <!-- Connectors -->
+            <line x1="145" y1="86" x2="255" y2="152" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="380" y1="86" x2="320" y2="152" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="615" y1="86" x2="615" y2="152" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+            <line x1="390" y1="184" x2="495" y2="184" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="250" y1="216" x2="145" y2="246" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="320" y1="216" x2="365" y2="246" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="370" y1="216" x2="575" y2="246" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+            <line x1="145" y1="296" x2="145" y2="342" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="365" y1="296" x2="365" y2="342" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+            <line x1="595" y1="296" x2="595" y2="342" stroke="var(--muted-foreground)" stroke-width="1.5" marker-end="url(#arrow)" />
+
+            <!-- Layer 1 Nodes -->
+            <g class="svg-node" data-node="agy">
+              <rect x="20" y="32" width="230" height="54" rx="6" fill="var(--content)" stroke="var(--chart-1)" stroke-width="1.5" />
+              <text x="34" y="54" font-size="13" font-weight="600" fill="var(--foreground)">Google Antigravity</text>
+              <text x="34" y="72" font-size="12" font-family="monospace" fill="var(--muted-foreground)">~/.gemini/config/hooks.json</text>
+            </g>
+
+            <g class="svg-node" data-node="claude">
+              <rect x="268" y="32" width="224" height="54" rx="6" fill="var(--content)" stroke="var(--chart-2)" stroke-width="1.5" />
+              <text x="282" y="54" font-size="13" font-weight="600" fill="var(--foreground)">Claude Code</text>
+              <text x="282" y="72" font-size="12" font-family="monospace" fill="var(--muted-foreground)">~/.claude/settings.json</text>
+            </g>
+
+            <g class="svg-node" data-node="outer">
+              <rect x="510" y="32" width="230" height="54" rx="6" fill="var(--content)" stroke="var(--chart-3)" stroke-width="1.5" />
+              <text x="524" y="54" font-size="13" font-weight="600" fill="var(--foreground)">Outer Loops (Fresh Context)</text>
+              <text x="524" y="72" font-size="12" font-family="monospace" fill="var(--muted-foreground)">run_workflow / bin/loop.py</text>
+            </g>
+
+            <!-- Layer 2 Nodes -->
+            <g class="svg-node active" data-node="adapter">
+              <rect x="130" y="152" width="260" height="64" rx="6" fill="var(--content)" stroke="var(--primary)" stroke-width="2" />
+              <text x="144" y="176" font-size="13" font-weight="600" fill="var(--foreground)">Dual-Runtime Hook Adapter</text>
+              <text x="144" y="194" font-size="12" font-family="monospace" fill="var(--muted-foreground)">bin/hook.py (auto-detects JSON)</text>
+              <text x="144" y="209" font-size="12" fill="var(--muted-foreground)">SessionStart | PreToolUse | Stop</text>
+            </g>
+
+            <g class="svg-node" data-node="profiles">
+              <rect x="498" y="152" width="242" height="64" rx="6" fill="var(--content)" stroke="var(--chart-4)" stroke-width="1.5" />
+              <text x="512" y="176" font-size="13" font-weight="600" fill="var(--foreground)">Pre-Project Profiles</text>
+              <text x="512" y="194" font-size="12" font-family="monospace" fill="var(--muted-foreground)">base, openfoam, latex, docs,</text>
+              <text x="512" y="209" font-size="12" font-family="monospace" fill="var(--muted-foreground)">clean-room, hpc-ssh</text>
+            </g>
+
+            <g class="svg-node" data-node="guard">
+              <rect x="20" y="246" width="228" height="50" rx="6" fill="var(--content)" stroke="var(--error)" stroke-width="1.5" />
+              <text x="34" y="268" font-size="13" font-weight="600" fill="var(--foreground)">engine/guard.py</text>
+              <text x="34" y="285" font-size="12" fill="var(--muted-foreground)">Fail-loud deny / force_ask</text>
+            </g>
+
+            <g class="svg-node" data-node="gates">
+              <rect x="266" y="246" width="228" height="50" rx="6" fill="var(--content)" stroke="var(--warning)" stroke-width="1.5" />
+              <text x="280" y="268" font-size="13" font-weight="600" fill="var(--foreground)">engine/gates.py + checks.py</text>
+              <text x="280" y="285" font-size="12" fill="var(--muted-foreground)">SHA1 hash + glob + max 2 retries</text>
+            </g>
+
+            <g class="svg-node" data-node="telemetry">
+              <rect x="512" y="246" width="228" height="50" rx="6" fill="var(--content)" stroke="var(--success)" stroke-width="1.5" />
+              <text x="526" y="268" font-size="13" font-weight="600" fill="var(--foreground)">session.py + telemetry.py</text>
+              <text x="526" y="285" font-size="12" fill="var(--muted-foreground)">&lt;=8-line inject + RRSI events</text>
+            </g>
+
+            <!-- Layer 3 Nodes -->
+            <g class="svg-node" data-node="repoManifest">
+              <rect x="20" y="342" width="228" height="78" rx="6" fill="var(--content)" stroke="var(--success)" stroke-width="1.5" />
+              <text x="34" y="364" font-size="13" font-weight="600" fill="var(--foreground)">Versioned Repo Manifest</text>
+              <text x="34" y="382" font-size="12" font-family="monospace" fill="var(--muted-foreground)">.agents/harness.json</text>
+              <text x="34" y="399" font-size="12" fill="var(--muted-foreground)">Profiles + read_only + fast gates</text>
+            </g>
+
+            <g class="svg-node" data-node="localFallback">
+              <rect x="266" y="342" width="228" height="78" rx="6" fill="var(--content)" stroke="var(--border)" stroke-width="1.5" />
+              <text x="280" y="364" font-size="13" font-weight="600" fill="var(--foreground)">Shared Repo Fallback</text>
+              <text x="280" y="382" font-size="12" font-family="monospace" fill="var(--muted-foreground)">local_repos.json (gitignored)</text>
+              <text x="280" y="399" font-size="12" fill="var(--muted-foreground)">Zero files added to team repos</text>
+            </g>
+
+            <g class="svg-node" data-node="ledgers">
+              <rect x="512" y="342" width="228" height="78" rx="6" fill="var(--content)" stroke="var(--border)" stroke-width="1.5" />
+              <text x="526" y="364" font-size="13" font-weight="600" fill="var(--foreground)">State &amp; RRSI Ledgers</text>
+              <text x="526" y="382" font-size="12" font-family="monospace" fill="var(--muted-foreground)">state/last_green &middot; events.jsonl</text>
+              <text x="526" y="399" font-size="12" fill="var(--muted-foreground)">bin/rrsi.py dead-rule pruning</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Node Inspector Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Node Inspector</div>
+            <h3 id="node-title" class="text-base font-semibold mt-1">Dual-Runtime Hook Adapter</h3>
+            <p id="node-path" class="text-xs font-mono text-[var(--primary)] mt-1">$HARNESIUM_ROOT/bin/hook.py</p>
+            <p id="node-desc" class="text-xs text-[var(--muted-foreground)] mt-3 leading-relaxed">
+              Single Python entrypoint invoked by both Antigravity and Claude Code. Inspects stdin keys to detect runtime, normalizes tool names (run_command/Bash, write_file/Edit), runs engine modules, and emits native wire output.
+            </p>
+            <div class="mt-4 pt-3 border-t border-[var(--card-border)] space-y-2 text-xs">
+              <div>
+                <span class="font-semibold">Inputs:</span>
+                <span id="node-in" class="text-[var(--muted-foreground)] font-mono">stdin JSON (camelCase or snake_case)</span>
+              </div>
+              <div>
+                <span class="font-semibold">Outputs:</span>
+                <span id="node-out" class="text-[var(--muted-foreground)] font-mono">stdout JSON (AGY) / exit 0|2 + stderr (Claude)</span>
+              </div>
+              <div>
+                <span class="font-semibold">Invariant:</span>
+                <span id="node-inv" class="text-[var(--muted-foreground)]">Zero silent overwrite; fail-closed on rule matches; &lt;100ms when unchanged.</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+            Click any block in the diagram to inspect its contract.
+          </div>
+        </div>
+      </div>
+
+      <!-- Core Architectural Principles Table -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+        <h2 class="text-sm font-semibold mb-3">Core Engineering Design Principles</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3 font-mono">#</th>
+                <th class="py-2 pr-4">Design Axis</th>
+                <th class="py-2 pr-4">Contract</th>
+                <th class="py-2">Engineering Rationale</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">01</td>
+                <td class="py-2 pr-4 font-medium">Zero-Dep Engine</td>
+                <td class="py-2 pr-4">Pure Python 3 stdlib shared by Antigravity &amp; Claude Code</td>
+                <td class="py-2 text-[var(--muted-foreground)]">No virtualenv activation overhead; sub-100ms hook startup.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">02</td>
+                <td class="py-2 pr-4 font-medium">Hybrid Loops</td>
+                <td class="py-2 pr-4">Fast <code class="text-[var(--code-foreground)]">Stop</code> (&lt;=60s) + fresh-context outer loop</td>
+                <td class="py-2 text-[var(--muted-foreground)]">Instant feedback interactively; zero context rot on long/heavy runs.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">03</td>
+                <td class="py-2 pr-4 font-medium">Day-0 Profiles</td>
+                <td class="py-2 pr-4">Declarative <code class="text-[var(--code-foreground)]">.agents/harness.json</code> + gitignored <code class="text-[var(--code-foreground)]">local_repos.json</code></td>
+                <td class="py-2 text-[var(--muted-foreground)]">Attach domain best practices with zero duplicated hook code.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">04</td>
+                <td class="py-2 pr-4 font-medium">Fail-Loud Guards</td>
+                <td class="py-2 pr-4">Hard <code class="text-[var(--code-foreground)]">deny</code>, <code class="text-[var(--code-foreground)]">force_ask</code>, zero silent <code class="text-[var(--code-foreground)]">overwrite</code></td>
+                <td class="py-2 text-[var(--muted-foreground)]">Transparent execution; identical behavior across both runtimes.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">05</td>
+                <td class="py-2 pr-4 font-medium">Bounded Retries</td>
+                <td class="py-2 pr-4">SHA1 <code class="text-[var(--code-foreground)]">last_green</code> + changed-file globs + max 2 retries</td>
+                <td class="py-2 text-[var(--muted-foreground)]">Silent on unchanged turns; prevents infinite token loops.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">06</td>
+                <td class="py-2 pr-4 font-medium">Outer Loops</td>
+                <td class="py-2 pr-4"><code class="text-[var(--code-foreground)]">run_workflow</code> templates + standalone <code class="text-[var(--code-foreground)]">bin/loop.py</code></td>
+                <td class="py-2 text-[var(--muted-foreground)]">Shared JSONL ledger across UI workflows and headless tmux runs.</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-mono text-[var(--primary)]">07</td>
+                <td class="py-2 pr-4 font-medium">RRSI Telemetry</td>
+                <td class="py-2 pr-4">&lt;=8-line <code class="text-[var(--code-foreground)]">SessionStart</code> + append-only <code class="text-[var(--code-foreground)]">events.jsonl</code></td>
+                <td class="py-2 text-[var(--muted-foreground)]">Cures cold-start amnesia and provides evidence to prune dead rules.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HYBRID LOOP & INTERACTIVE SIMULATOR -->
+    <section id="tab-loops" class="tab-panel hidden space-y-5">
+      <!-- Visual Loop Flow SVG -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+        <h2 class="text-sm font-semibold mb-3">Inner Synchronous Loop vs. Outer Fresh-Context Loop</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Inner Loop -->
+          <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)]">
+            <div class="flex justify-between items-center mb-2 text-xs">
+              <span class="font-semibold">A. Inner Loop (Interactive Stop Hook)</span>
+              <span class="font-mono text-[var(--warning)]">Budget &lt;= 60s &middot; Max 2 Retries</span>
+            </div>
+            <svg viewBox="0 0 420 210" class="w-full h-auto">
+              <defs>
+                <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+                </marker>
+              </defs>
+              <rect x="10" y="14" width="120" height="38" rx="5" fill="var(--card)" stroke="var(--border)" />
+              <text x="20" y="37" font-size="12" fill="var(--foreground)">Agent ends turn</text>
+
+              <line x1="130" y1="33" x2="162" y2="33" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+
+              <rect x="165" y="14" width="115" height="38" rx="5" fill="var(--card)" stroke="var(--primary)" />
+              <text x="175" y="30" font-size="12" font-weight="600" fill="var(--foreground)">SHA1 changed?</text>
+              <text x="175" y="45" font-size="11" font-family="monospace" fill="var(--muted-foreground)">vs last_green</text>
+
+              <line x1="280" y1="33" x2="312" y2="33" stroke="var(--success)" marker-end="url(#arr2)" />
+              <text x="286" y="26" font-size="11" fill="var(--success)">No</text>
+
+              <rect x="315" y="14" width="95" height="38" rx="5" fill="var(--card)" stroke="var(--success)" />
+              <text x="325" y="30" font-size="12" fill="var(--success)">Allow Stop</text>
+              <text x="325" y="45" font-size="11" font-family="monospace" fill="var(--muted-foreground)">&lt; 100 ms</text>
+
+              <line x1="222" y1="52" x2="222" y2="82" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+              <text x="228" y="72" font-size="11" fill="var(--muted-foreground)">Yes</text>
+
+              <rect x="115" y="85" width="215" height="42" rx="5" fill="var(--card)" stroke="var(--warning)" />
+              <text x="128" y="103" font-size="12" font-weight="600" fill="var(--foreground)">Run Glob-Matched Fast Gates</text>
+              <text x="128" y="119" font-size="11" font-family="monospace" fill="var(--muted-foreground)">links / openfoam / quick test</text>
+
+              <line x1="330" y1="106" x2="362" y2="106" stroke="var(--success)" />
+              <line x1="362" y1="106" x2="362" y2="55" stroke="var(--success)" marker-end="url(#arr2)" />
+              <text x="334" y="99" font-size="11" fill="var(--success)">Pass</text>
+
+              <line x1="170" y1="127" x2="170" y2="155" stroke="var(--error)" marker-end="url(#arr2)" />
+              <text x="176" y="146" font-size="11" fill="var(--error)">Fail</text>
+
+              <rect x="10" y="158" width="185" height="40" rx="5" fill="var(--card)" stroke="var(--error)" />
+              <text x="20" y="175" font-size="12" font-weight="600" fill="var(--error)">Retry &lt; 2: Force Continue</text>
+              <text x="20" y="190" font-size="11" fill="var(--muted-foreground)">Inject last 25 lines stderr</text>
+
+              <line x1="195" y1="178" x2="228" y2="178" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+
+              <rect x="232" y="158" width="178" height="40" rx="5" fill="var(--card)" stroke="var(--border)" />
+              <text x="242" y="175" font-size="12" font-weight="600" fill="var(--foreground)">Retry &gt;= 2: Escalate</text>
+              <text x="242" y="190" font-size="11" fill="var(--muted-foreground)">Allow stop + report error</text>
+            </svg>
+          </div>
+
+          <!-- Outer Loop -->
+          <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)]">
+            <div class="flex justify-between items-center mb-2 text-xs">
+              <span class="font-semibold">B. Outer Loop (run_workflow / bin/loop.py)</span>
+              <span class="font-mono text-[var(--primary)]">Fresh Context &middot; Ledger-Driven</span>
+            </div>
+            <svg viewBox="0 0 420 210" class="w-full h-auto">
+              <rect x="10" y="16" width="175" height="42" rx="5" fill="var(--card)" stroke="var(--primary)" />
+              <text x="22" y="34" font-size="12" font-weight="600" fill="var(--foreground)">Python Driver (State)</text>
+              <text x="22" y="49" font-size="11" font-family="monospace" fill="var(--muted-foreground)">spec + ledger.jsonl tail</text>
+
+              <line x1="185" y1="37" x2="222" y2="37" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+
+              <rect x="225" y="16" width="185" height="42" rx="5" fill="var(--card)" stroke="var(--chart-1)" />
+              <text x="237" y="34" font-size="12" font-weight="600" fill="var(--foreground)">Fresh Implementer Agent</text>
+              <text x="237" y="49" font-size="11" font-family="monospace" fill="var(--muted-foreground)">1 hypothesis, typed schema</text>
+
+              <line x1="317" y1="58" x2="317" y2="86" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+
+              <rect x="225" y="88" width="185" height="42" rx="5" fill="var(--card)" stroke="var(--chart-2)" />
+              <text x="237" y="106" font-size="12" font-weight="600" fill="var(--foreground)">Fresh Critic Agent</text>
+              <text x="237" y="121" font-size="11" font-family="monospace" fill="var(--muted-foreground)">PASS / REJECT on git diff</text>
+
+              <line x1="225" y1="109" x2="188" y2="109" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+
+              <rect x="10" y="88" width="175" height="42" rx="5" fill="var(--card)" stroke="var(--warning)" />
+              <text x="22" y="106" font-size="12" font-weight="600" fill="var(--foreground)">Deterministic Oracle</text>
+              <text x="22" y="121" font-size="11" font-family="monospace" fill="var(--muted-foreground)">pytest / CFD / make</text>
+
+              <line x1="97" y1="130" x2="97" y2="156" stroke="var(--muted-foreground)" marker-end="url(#arr2)" />
+
+              <rect x="10" y="158" width="400" height="40" rx="5" fill="var(--card)" stroke="var(--success)" />
+              <text x="22" y="175" font-size="12" font-weight="600" fill="var(--success)">Append 1 Row to ledger.jsonl (ACCEPT / REJECT / ESCALATE)</text>
+              <text x="22" y="190" font-size="11" fill="var(--muted-foreground)">Stop on goal met, max_rounds, max_rejects, or holdout regression</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Dry-Run Wire Simulator -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--card-border)] pb-3">
+          <div>
+            <h2 class="text-sm font-semibold">Interactive Hook Wire Simulator</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Inspect exact stdin/stdout contracts emitted by <code class="text-[var(--code-foreground)]">bin/hook.py</code> for both runtimes.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-[var(--muted-foreground)]">Runtime:</span>
+            <button id="sim-agy" class="px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono">Antigravity</button>
+            <button id="sim-claude" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] font-mono">Claude Code</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="space-y-1.5">
+            <div class="text-xs font-medium text-[var(--muted-foreground)] mb-1">Select Scenario</div>
+            <div id="sim-scenarios" class="space-y-1.5"></div>
+          </div>
+          <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)] space-y-2">
+              <div class="text-xs font-mono text-[var(--muted-foreground)]">1. STDIN PAYLOAD TO bin/hook.py</div>
+              <pre id="sim-stdin" class="text-xs font-mono text-[var(--code-foreground)] overflow-x-auto"></pre>
+            </div>
+            <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)] space-y-2">
+              <div class="flex justify-between items-center text-xs font-mono">
+                <span class="text-[var(--muted-foreground)]">2. HARNESIUM RESPONSE</span>
+                <span id="sim-badge" class="px-2 py-0.5 rounded font-semibold"></span>
+              </div>
+              <pre id="sim-stdout" class="text-xs font-mono text-[var(--code-foreground)] overflow-x-auto"></pre>
+              <div id="sim-note" class="text-xs text-[var(--muted-foreground)] pt-2 border-t border-[var(--card-border)]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PRE-PROJECT PROFILES & MANIFEST BUILDER -->
+    <section id="tab-profiles" class="tab-panel hidden space-y-5">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--card-border)] pb-3">
+          <div>
+            <h2 class="text-sm font-semibold">Pre-Project Domain Profiles &amp; Manifest Builder</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Pick an engineering archetype or toggle Day-0 profiles to inspect active deterministic rules and generated config.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs font-mono">
+            <button class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)]" data-preset="cfd">CFD / OpenFOAM</button>
+            <button class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)]" data-preset="latex">Scientific Paper / LaTeX</button>
+            <button class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)]" data-preset="hpc">Shared HPC Team Repo</button>
+            <button class="preset-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)]" data-preset="cleanroom">IP Clean-Room Repo</button>
+          </div>
+        </div>
+
+        <!-- Profile Toggles -->
+        <div id="profile-toggles" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+
+        <!-- Active Rules + Generated JSON -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)] space-y-3">
+            <div class="text-xs font-semibold">Active Deterministic Rules &amp; Gates</div>
+            <div id="profile-rules-list" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="p-3 rounded border border-[var(--card-border)] bg-[var(--content)] space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-semibold">Generated Manifest</span>
+              <span id="manifest-target-path" class="font-mono text-[var(--primary)]">.agents/harness.json</span>
+            </div>
+            <pre id="manifest-json" class="text-xs font-mono text-[var(--code-foreground)] overflow-x-auto"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WIRE ADAPTER & FILE TREE -->
+    <section id="tab-adapter" class="tab-panel hidden space-y-5">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+        <h2 class="text-sm font-semibold mb-3">Dual-Runtime Wire Contract (Antigravity vs. Claude Code)</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-4">Lifecycle Event</th>
+                <th class="py-2 pr-4">Antigravity (hooks.json)</th>
+                <th class="py-2 pr-4">Claude Code (settings.json)</th>
+                <th class="py-2">Harnesium Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)] font-mono">
+              <tr>
+                <td class="py-2.5 pr-4 font-sans font-medium">Detection Key</td>
+                <td class="py-2.5 pr-4 text-[var(--muted-foreground)]">hookEventName / toolCall / continuationActive</td>
+                <td class="py-2.5 pr-4 text-[var(--muted-foreground)]">hook_event_name / tool_name / stop_hook_active</td>
+                <td class="py-2.5 font-sans">Auto-routed in <code class="text-[var(--code-foreground)]">bin/hook.py</code></td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-sans font-medium">SessionStart</td>
+                <td class="py-2.5 pr-4 text-[var(--muted-foreground)]">stdout: {"injectSteps":[{"systemMessage":{...}}]}</td>
+                <td class="py-2.5 pr-4 text-[var(--muted-foreground)]">stdout: plain text (&lt;=8 lines), exit 0</td>
+                <td class="py-2.5 font-sans">Inject profiles, git state, STATUS/TODO head, last 2 ledger rows</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-sans font-medium">PreToolUse (Deny)</td>
+                <td class="py-2.5 pr-4 text-[var(--error)]">stdout: {"decision":"deny","reason":"..."}</td>
+                <td class="py-2.5 pr-4 text-[var(--error)]">stderr: reason + exit 2</td>
+                <td class="py-2.5 font-sans">Hard block + log event to <code class="text-[var(--code-foreground)]">events.jsonl</code></td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-sans font-medium">PreToolUse (Ask)</td>
+                <td class="py-2.5 pr-4 text-[var(--warning)]">stdout: {"decision":"force_ask","reason":"..."}</td>
+                <td class="py-2.5 pr-4 text-[var(--warning)]">stdout JSON permissionDecision:"ask"</td>
+                <td class="py-2.5 font-sans">Prompt user on risky ops (no silent overwrite)</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-sans font-medium">Stop (Fail &lt; 2)</td>
+                <td class="py-2.5 pr-4 text-[var(--warning)]">stdout: {"decision":"continue","reason":"..."}</td>
+                <td class="py-2.5 pr-4 text-[var(--warning)]">stderr: failing output + exit 2</td>
+                <td class="py-2.5 font-sans">Force fix turn with last 25 lines of oracle output</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 pr-4 font-sans font-medium">Stop (Pass / Cap)</td>
+                <td class="py-2.5 pr-4 text-[var(--success)]">stdout: {"decision":"allow"}</td>
+                <td class="py-2.5 pr-4 text-[var(--success)]">silent exit 0</td>
+                <td class="py-2.5 font-sans">Save <code class="text-[var(--code-foreground)]">last_green</code> on pass; reset retry counter</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive File Tree -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-lg p-4">
+          <h2 class="text-sm font-semibold mb-3">Repository Layout ($HARNESIUM_ROOT)</h2>
+          <div id="file-tree" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 font-mono text-xs"></div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-3">
+          <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">File Spec</div>
+          <h3 id="file-name" class="text-sm font-mono font-semibold text-[var(--primary)]">bin/hook.py</h3>
+          <p id="file-summary" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+          <div class="pt-3 border-t border-[var(--card-border)] space-y-1.5 text-xs">
+            <div><span class="font-semibold">Est. Size:</span> <span id="file-loc" class="font-mono text-[var(--muted-foreground)]"></span></div>
+            <div><span class="font-semibold">Dependencies:</span> <span class="font-mono text-[var(--muted-foreground)]">Python 3 stdlib only</span></div>
+            <div><span class="font-semibold">Checkable By:</span> <span id="file-check" class="font-mono text-[var(--muted-foreground)]"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 5-STEP ADOPTION CHECKLIST -->
+    <section id="tab-rollout" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-3">
+          <div>
+            <h2 class="text-sm font-semibold">Quick Adoption Checklist (5 Sequential Steps)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Each step has one concrete action and one independently checkable result.</p>
+          </div>
+          <span class="text-xs font-mono px-2.5 py-1 rounded border border-[var(--success)] text-[var(--success)]">
+            Zero External Dependencies
+          </span>
+        </div>
+
+        <div id="rollout-steps" class="space-y-3"></div>
+
+        <div class="p-3 rounded border border-[var(--border)] bg-[var(--content)] text-xs space-y-1">
+          <div class="font-semibold">Clean Public vs. Local Separation:</div>
+          <ul class="list-disc list-inside text-[var(--muted-foreground)] font-mono space-y-0.5">
+            <li>Tracked in git: bin/, engine/, profiles/, examples/, workflows/, docs/, tests/, local_repos.example.json</li>
+            <li>Gitignored locally: local_repos.json (your hostnames &amp; external repo paths), state/, events.jsonl</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ---- Tab Switching ----
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabs.forEach(t => t.setAttribute('aria-selected', 'false'));
+        panels.forEach(p => p.classList.add('hidden'));
+        btn.setAttribute('aria-selected', 'true');
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    // ---- Tab 1: Interactive Node Inspector ----
+    const NODE_DATA = {
+      agy: {
+        title: 'Google Antigravity Hook Layer',
+        path: '~/.gemini/config/hooks.json',
+        desc: 'Invokes Harnesium synchronously on SessionStart, PreToolUse (run_command|write_file|edit_file), and Stop. Consumes camelCase protojson on stdin and JSON on stdout.',
+        inp: 'workspacePaths, cwd, toolCall, continuationActive, executionNum',
+        out: 'injectSteps / decision: allow|deny|force_ask|continue',
+        inv: 'Single thin pointer; zero business logic inside hooks.json.'
+      },
+      claude: {
+        title: 'Claude Code Hook Layer',
+        path: '~/.claude/settings.json',
+        desc: 'Global hooks block calling the exact same bin/hook.py entrypoint so rules stay identical when switching between Antigravity and Claude Code.',
+        inp: 'cwd, tool_name, tool_input, stop_hook_active, session_id',
+        out: 'exit 0 (allow) / exit 2 + stderr (deny/block) / ask JSON',
+        inv: 'Preserves all existing Claude settings and project-local permissions.'
+      },
+      outer: {
+        title: 'Fresh-Context Outer Loops',
+        path: '$HARNESIUM_ROOT/{workflows/,bin/loop.py}',
+        desc: 'Handles multi-round iterations and heavy compute (>60s) without context rot: Python driver passes spec + ledger tail to fresh implementer and critic agents, then runs the deterministic oracle.',
+        inp: 'Task spec + ledger.jsonl tail + oracle command',
+        out: '1 JSONL ledger row per round (ACCEPT / REJECT / ESCALATE)',
+        inv: 'Hard round/reject caps enforced in Python, never by LLM promise.'
+      },
+      adapter: {
+        title: 'Dual-Runtime Hook Adapter',
+        path: '$HARNESIUM_ROOT/bin/hook.py',
+        desc: 'Single Python entrypoint invoked by both Antigravity and Claude Code. Inspects stdin keys to detect runtime, normalizes tool names, runs engine modules, and emits native wire output.',
+        inp: 'stdin JSON (camelCase or snake_case)',
+        out: 'stdout JSON (AGY) / exit 0|2 + stderr (Claude)',
+        inv: 'Zero silent overwrite; fail-closed on rule matches; <100ms when unchanged.'
+      },
+      profiles: {
+        title: 'Pre-Project Domain Profiles',
+        path: '$HARNESIUM_ROOT/profiles/*.json',
+        desc: 'Reusable Day-0 guardrails and fast checks (base, openfoam, latex, markdown-docs, clean-room, hpc-ssh). Any new project inherits best practices by listing profile names.',
+        inp: 'Profile names from .agents/harness.json or local_repos.json',
+        out: 'Merged deny rules, force_ask rules, and glob-scoped Stop gates',
+        inv: 'Declarative JSON only; easy to audit and prune via RRSI.'
+      },
+      guard: {
+        title: 'PreToolUse Rule Evaluator',
+        path: '$HARNESIUM_ROOT/engine/guard.py',
+        desc: 'Evaluates normalized shell commands and file writes against read_only paths, clean-room regexes, SSH host scoping, and destructive command rules before execution.',
+        inp: 'Normalized tool action + merged repo/profile policy',
+        out: '(decision: allow|deny|force_ask, rule_id, reason)',
+        inv: 'Fail-loud only; never mutates arguments silently.'
+      },
+      gates: {
+        title: 'Hash-Gated & Glob-Scoped Stop Runner',
+        path: '$HARNESIUM_ROOT/engine/gates.py',
+        desc: 'Computes SHA1 working-tree fingerprint against state/last_green. Runs only gates matching changed files (<=60s total), capping forced continuations at 2 per turn.',
+        inp: 'Repo cwd, git diff files, retry counter, active gates',
+        out: 'pass (update last_green) | fail (continue or escalate)',
+        inv: 'Immediately skips on USER_CANCELED, ERROR, or unchanged hash.'
+      },
+      telemetry: {
+        title: 'SessionStart & RRSI Telemetry',
+        path: '$HARNESIUM_ROOT/engine/{session.py,telemetry.py}',
+        desc: 'Injects <=8 lines of repo state at SessionStart and appends 1 compact JSONL line per block/prompt/gate outcome to events.jsonl for Regularized Rule Self-Improvement (RRSI).',
+        inp: 'Repo state files (STATUS.md/TODO.md) + hook outcomes',
+        out: '<=8-line system message + append-only events.jsonl',
+        inv: 'Silent on normal allowed tool calls to avoid log bloat.'
+      },
+      repoManifest: {
+        title: 'Versioned Repo Manifest',
+        path: '<repo>/.agents/harness.json',
+        desc: 'Small declarative manifest committed inside a project repo specifying active profiles, read-only paths, state files, host lists, and fast verification gates.',
+        inp: 'Starter templates in examples/*.harness.json',
+        out: 'Zero-boilerplate deterministic guardrails shared across contributors',
+        inv: 'Declarative JSON only; no per-repo hook scripts required.'
+      },
+      localFallback: {
+        title: 'Shared Repo Local Fallback',
+        path: '$HARNESIUM_ROOT/local_repos.json (gitignored)',
+        desc: 'Maps local filesystem paths to Harnesium manifests without adding any files to external or shared team repositories. See local_repos.example.json for schema.',
+        inp: 'Longest-prefix path match on repo root',
+        out: 'Full Harnesium protection on untouched upstream repos',
+        inv: 'Gitignored by default so local paths and hostnames never leak.'
+      },
+      ledgers: {
+        title: 'State & RRSI Pruning Layer',
+        path: '$HARNESIUM_ROOT/{state/,events.jsonl,bin/rrsi.py}',
+        desc: 'Stores ephemeral hashes/retry counters (gitignored) and runs bin/rrsi.py summary|prune to report which rules prevented errors vs. which rules never fired.',
+        inp: 'events.jsonl + outer-loop ledger.jsonl',
+        out: 'Rule hit rates, gate pass rates, pruning candidates',
+        inv: 'Evidence-driven pruning keeps the harness minimal over time.'
+      }
+    };
+
+    document.querySelectorAll('.svg-node').forEach(node => {
+      node.addEventListener('click', () => {
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.remove('active'));
+        node.classList.add('active');
+        const d = NODE_DATA[node.dataset.node];
+        document.getElementById('node-title').textContent = d.title;
+        document.getElementById('node-path').textContent = d.path;
+        document.getElementById('node-desc').textContent = d.desc;
+        document.getElementById('node-in').textContent = d.inp;
+        document.getElementById('node-out').textContent = d.out;
+        document.getElementById('node-inv').textContent = d.inv;
+      });
+    });
+
+    // ---- Tab 2: Interactive Wire Simulator ----
+    let simRuntime = 'agy';
+    let simIdx = 0;
+
+    const SCENARIOS = [
+      {
+        label: 'Edit build/generated/table.csv',
+        tag: 'DENY',
+        color: 'var(--error)',
+        agyIn: { hookEventName: 'PreToolUse', cwd: '/workspace/cfd-project', toolCall: { name: 'edit_file', args: { Path: '/workspace/cfd-project/build/generated/table.csv' } } },
+        claudeIn: { hook_event_name: 'PreToolUse', cwd: '/workspace/cfd-project', tool_name: 'Edit', tool_input: { file_path: '/workspace/cfd-project/build/generated/table.csv' } },
+        agyOut: { decision: 'deny', reason: "[read_only] Writing to protected path 'build/generated/' is blocked (/workspace/cfd-project/build/generated/table.csv)." },
+        claudeOut: "EXIT CODE: 2\nSTDERR: [read_only] Writing to protected path 'build/generated/' is blocked (/workspace/cfd-project/build/generated/table.csv).",
+        note: 'Logged to events.jsonl as PreToolUse deny (rule: repo.read_only).'
+      },
+      {
+        label: 'ssh hpc-cluster "rm -rf ~/runs-prod-01"',
+        tag: 'DENY',
+        color: 'var(--error)',
+        agyIn: { hookEventName: 'PreToolUse', cwd: '/workspace/hpc-project', toolCall: { name: 'run_command', args: { CommandLine: 'ssh hpc-cluster "rm -rf ~/runs-prod-01"' } } },
+        claudeIn: { hook_event_name: 'PreToolUse', cwd: '/workspace/hpc-project', tool_name: 'Bash', tool_input: { command: 'ssh hpc-cluster "rm -rf ~/runs-prod-01"' } },
+        agyOut: { decision: 'deny', reason: '[hpc-ssh.protect-runs] Deleting or moving completed run directories (runs-*) is blocked.' },
+        claudeOut: 'EXIT CODE: 2\nSTDERR: [hpc-ssh.protect-runs] Deleting or moving completed run directories (runs-*) is blocked.',
+        note: 'Hard-denied by hpc-ssh profile before SSH ever executes.'
+      },
+      {
+        label: 'ssh hpc-cluster "tmux new -d ./run_sweep.sh"',
+        tag: 'FORCE_ASK',
+        color: 'var(--warning)',
+        agyIn: { hookEventName: 'PreToolUse', cwd: '/workspace/hpc-project', toolCall: { name: 'run_command', args: { CommandLine: 'ssh hpc-cluster "tmux new -d ./run_sweep.sh"' } } },
+        claudeIn: { hook_event_name: 'PreToolUse', cwd: '/workspace/hpc-project', tool_name: 'Bash', tool_input: { command: 'ssh hpc-cluster "tmux new -d ./run_sweep.sh"' } },
+        agyOut: { decision: 'force_ask', reason: "[hpc-ssh.remote-write] Non-read-only SSH command to 'hpc-cluster' requires explicit user approval." },
+        claudeOut: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: "[hpc-ssh.remote-write] Non-read-only SSH command to 'hpc-cluster' requires explicit user approval." } }, null, 2),
+        note: 'Read-only SSH checks (tmux ls, squeue, tail, grep) pass silently; mutations to configured hpc_hosts prompt.'
+      },
+      {
+        label: 'Write restricted vendor term in clean-room repo',
+        tag: 'DENY',
+        color: 'var(--error)',
+        agyIn: { hookEventName: 'PreToolUse', cwd: '/workspace/clean-room-project', toolCall: { name: 'write_file', args: { Path: '/workspace/clean-room-project/notes.md', Content: 'Copied from PROPRIETARY_VENDOR...' } } },
+        claudeIn: { hook_event_name: 'PreToolUse', cwd: '/workspace/clean-room-project', tool_name: 'Write', tool_input: { file_path: '/workspace/clean-room-project/notes.md', content: 'Copied from PROPRIETARY_VENDOR...' } },
+        agyOut: { decision: 'deny', reason: "[clean-room] Matched restricted IP boundary term ('PROPRIETARY_VENDOR') in clean-room-project." },
+        claudeOut: "EXIT CODE: 2\nSTDERR: [clean-room] Matched restricted IP boundary term ('PROPRIETARY_VENDOR') in clean-room-project.",
+        note: 'Enforces IP clean-room rules mechanically on every file write.'
+      },
+      {
+        label: 'Stop: No files changed (Q&A turn)',
+        tag: 'ALLOW (<100ms)',
+        color: 'var(--success)',
+        agyIn: { hookEventName: 'Stop', cwd: '/workspace/cfd-project', executionNum: 0, continuationActive: false, terminationReason: 'NO_TOOL_CALL' },
+        claudeIn: { hook_event_name: 'Stop', cwd: '/workspace/cfd-project', stop_hook_active: false, session_id: 'abc-123' },
+        agyOut: { decision: 'allow' },
+        claudeOut: 'EXIT CODE: 0\n(silent)',
+        note: 'Working-tree SHA1 equals state/last_green -> zero gates run, <100ms overhead.'
+      },
+      {
+        label: 'Stop: Broken link in README.md (Try 1/2)',
+        tag: 'CONTINUE',
+        color: 'var(--warning)',
+        agyIn: { hookEventName: 'Stop', cwd: '/workspace/cfd-project', executionNum: 0, continuationActive: false, terminationReason: 'NO_TOOL_CALL' },
+        claudeIn: { hook_event_name: 'Stop', cwd: '/workspace/cfd-project', stop_hook_active: false, session_id: 'abc-123' },
+        agyOut: { decision: 'continue', reason: '[Harnesium Stop Gate 1/2] Fix before finishing:\n--- markdown-docs.links ---\nREADME.md:42 broken relative link -> docs/old_file.md' },
+        claudeOut: 'EXIT CODE: 2\nSTDERR: [Harnesium Stop Gate 1/2] Fix before finishing:\n--- markdown-docs.links ---\nREADME.md:42 broken relative link -> docs/old_file.md',
+        note: 'Glob **/*.md matched. Expensive simulation gates are skipped because no simulation files changed.'
+      },
+      {
+        label: 'Stop: Gate still fails on Try 3 (Cap hit)',
+        tag: 'ESCALATE',
+        color: 'var(--primary)',
+        agyIn: { hookEventName: 'Stop', cwd: '/workspace/cfd-project', executionNum: 2, continuationActive: true, terminationReason: 'NO_TOOL_CALL' },
+        claudeIn: { hook_event_name: 'Stop', cwd: '/workspace/cfd-project', stop_hook_active: true, session_id: 'abc-123' },
+        agyOut: { decision: 'allow' },
+        claudeOut: 'EXIT CODE: 0\n(retry cap 2/2 reached; agent hands exact failure back to user)',
+        note: 'Counter reaches max_retries=2 -> prevents infinite token burn and logs stop_escalate.'
+      }
+    ];
+
+    function renderSim() {
+      const list = document.getElementById('sim-scenarios');
+      list.innerHTML = '';
+      SCENARIOS.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.className = 'w-full text-left px-3 py-2 rounded border text-xs flex items-center justify-between gap-2 ' +
+          (i === simIdx ? 'border-[var(--primary)] bg-[var(--content)] font-medium' : 'border-[var(--card-border)] bg-transparent text-[var(--muted-foreground)]');
+        b.innerHTML = `<span class="truncate">${s.label}</span><span class="font-mono shrink-0" style="color:${s.color}">${s.tag}</span>`;
+        b.onclick = () => { simIdx = i; renderSim(); };
+        list.appendChild(b);
+      });
+
+      const cur = SCENARIOS[simIdx];
+      document.getElementById('sim-stdin').textContent = JSON.stringify(simRuntime === 'agy' ? cur.agyIn : cur.claudeIn, null, 2);
+      document.getElementById('sim-stdout').textContent = simRuntime === 'agy' ? JSON.stringify(cur.agyOut, null, 2) : cur.claudeOut;
+      const badge = document.getElementById('sim-badge');
+      badge.textContent = cur.tag;
+      badge.style.color = cur.color;
+      badge.style.border = '1px solid ' + cur.color;
+      document.getElementById('sim-note').textContent = cur.note;
+    }
+
+    document.getElementById('sim-agy').onclick = () => {
+      simRuntime = 'agy';
+      document.getElementById('sim-agy').className = 'px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono';
+      document.getElementById('sim-claude').className = 'px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] font-mono';
+      renderSim();
+    };
+    document.getElementById('sim-claude').onclick = () => {
+      simRuntime = 'claude';
+      document.getElementById('sim-claude').className = 'px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-mono';
+      document.getElementById('sim-agy').className = 'px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] font-mono';
+      renderSim();
+    };
+    renderSim();
+
+    // ---- Tab 3: Profiles & Manifest Builder ----
+    const PROFILES = {
+      base: {
+        label: 'base',
+        desc: 'Universal safety',
+        rules: [
+          ['DENY', 'Block sudo, git push, git commit --no-verify, destructive root rm'],
+          ['FORCE_ASK', 'Prompt on git reset --hard, git clean -f, git checkout --, git restore']
+        ]
+      },
+      openfoam: {
+        label: 'openfoam',
+        desc: 'CFD traps & hygiene',
+        rules: [
+          ['DENY', 'Block git add of constant/polyMesh/, processor*/, postProcessing/, log.*'],
+          ['STOP (<1s)', 'Check edited *.sh for awk without LC_ALL=C and OpenFOAM banners for stray */'],
+          ['STOP (<1s)', 'Scan newly touched log.* for FOAM FATAL (catches runApplication exit-0 trap)']
+        ]
+      },
+      'markdown-docs': {
+        label: 'markdown-docs',
+        desc: 'Link integrity',
+        rules: [
+          ['STOP (<1s)', 'Verify all relative Markdown links resolve on disk when **/*.md changes']
+        ]
+      },
+      latex: {
+        label: 'latex',
+        desc: 'LaTeX & tags',
+        rules: [
+          ['STOP (<1s)', 'Flag [F] unverified marks inside edited **/*.tex manuscript files'],
+          ['STOP (<=45s)', 'Pairs cleanly with repo-defined make build gates']
+        ]
+      },
+      'clean-room': {
+        label: 'clean-room',
+        desc: 'IP boundary guard',
+        rules: [
+          ['DENY', 'Block writes matching configured clean_room_deny_regex terms or source paths']
+        ]
+      },
+      'hpc-ssh': {
+        label: 'hpc-ssh',
+        desc: 'Remote HPC guard',
+        rules: [
+          ['DENY', 'Block deleting ~/runs-* or mutating active remote sweep/submit scripts'],
+          ['FORCE_ASK', 'Require approval for non-read-only SSH commands to configured hpc_hosts (or any host if empty)']
+        ]
+      }
+    };
+
+    const PRESETS = {
+      cfd: {
+        target: '<repo>/.agents/harness.json (see examples/cfd-openfoam.harness.json)',
+        profiles: ['base', 'openfoam', 'markdown-docs'],
+        extra: {
+          state_files: ['STATUS.md'],
+          read_only: ['build/generated/', 'raw_data/'],
+          gates: [{ name: 'cfd-quick-regression', globs: ['cases/benchmark/**'], command: './cases/benchmark/Alltest', timeout: 45 }]
+        }
+      },
+      latex: {
+        target: '<repo>/.agents/harness.json (see examples/latex-manuscript.harness.json)',
+        profiles: ['base', 'latex', 'markdown-docs', 'hpc-ssh'],
+        extra: {
+          hpc_hosts: ['hpc-cluster'],
+          state_files: ['TODO.md', 'DECISIONS.md'],
+          read_only: ['raw/'],
+          gates: [{ name: 'manuscript-pdf-build', globs: ['manuscript/**/*.tex'], command: 'make -C manuscript', timeout: 45 }]
+        }
+      },
+      hpc: {
+        target: '$HARNESIUM_ROOT/local_repos.json (gitignored, zero files added to shared repo)',
+        profiles: ['base', 'openfoam', 'hpc-ssh'],
+        extra: {
+          hpc_hosts: ['hpc-cluster'],
+          state_files: ['STATUS.md']
+        }
+      },
+      cleanroom: {
+        target: '<repo>/.agents/harness.json (see examples/clean-room-hardware.harness.json)',
+        profiles: ['base', 'markdown-docs', 'clean-room'],
+        extra: {
+          state_files: ['README.md'],
+          clean_room_deny_regex: ['\\bPROPRIETARY_VENDOR\\b', '\\bRESTRICTED_LAB\\b']
+        }
+      }
+    };
+
+    let activeProfiles = new Set(['base', 'openfoam', 'markdown-docs']);
+    let currentExtra = PRESETS.cfd.extra;
+    let currentTarget = PRESETS.cfd.target;
+
+    function renderProfiles() {
+      const toggles = document.getElementById('profile-toggles');
+      toggles.innerHTML = '';
+      Object.entries(PROFILES).forEach(([key, p]) => {
+        const on = activeProfiles.has(key);
+        const btn = document.createElement('button');
+        btn.className = 'p-2.5 rounded border text-left text-xs ' +
+          (on ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--card-border)] bg-transparent opacity-65');
+        btn.innerHTML = `<div class="font-mono font-semibold ${on ? 'text-[var(--primary)]' : ''}">${p.label}</div><div class="text-[var(--muted-foreground)] mt-0.5">${p.desc}</div>`;
+        btn.onclick = () => {
+          if (key === 'base') return;
+          if (activeProfiles.has(key)) activeProfiles.delete(key); else activeProfiles.add(key);
+          renderProfiles();
+        };
+        toggles.appendChild(btn);
+      });
+
+      const list = document.getElementById('profile-rules-list');
+      list.innerHTML = '';
+      activeProfiles.forEach(key => {
+        PROFILES[key].rules.forEach(([kind, text]) => {
+          const c = kind === 'DENY' ? 'var(--error)' : kind === 'FORCE_ASK' ? 'var(--warning)' : 'var(--primary)';
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-2 p-2 rounded border border-[var(--card-border)] bg-[var(--card)]';
+          row.innerHTML = `<span class="font-mono font-semibold shrink-0" style="color:${c}">[${kind}]</span><div><span class="font-mono text-[var(--muted-foreground)]">${key}:</span> ${text}</div>`;
+          list.appendChild(row);
+        });
+      });
+
+      document.getElementById('manifest-target-path').textContent = currentTarget;
+      const manifest = Object.assign({ profiles: Array.from(activeProfiles) }, currentExtra);
+      document.getElementById('manifest-json').textContent = JSON.stringify(manifest, null, 2);
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.onclick = () => {
+        const p = PRESETS[btn.dataset.preset];
+        activeProfiles = new Set(p.profiles);
+        currentExtra = p.extra;
+        currentTarget = p.target;
+        renderProfiles();
+      };
+    });
+    renderProfiles();
+
+    // ---- Tab 4: Interactive File Tree ----
+    const FILES = [
+      { path: 'README.md', loc: '~145 lines', summary: '3-minute architecture overview, 5-minute quickstart snippets, profile catalog, and verification commands.', check: 'Relative links valid' },
+      { path: 'LICENSE', loc: 'MIT', summary: 'Permissive MIT license for open engineering reuse.', check: 'Standard MIT text' },
+      { path: 'bin/hook.py', loc: '~178 lines', summary: 'Single CLI entrypoint for Antigravity and Claude Code. Auto-detects runtime JSON, normalizes tool calls, routes SessionStart / PreToolUse / Stop.', check: 'unittest mock payloads' },
+      { path: 'bin/loop.py', loc: '~133 lines', summary: 'Standalone fresh-context Ralph/RRSI outer loop invoking agy -p or claude -p against a deterministic oracle command and appending to ledger.jsonl.', check: 'loop.py --dry-run' },
+      { path: 'bin/rrsi.py', loc: '~85 lines', summary: 'Reads events.jsonl to report rule trigger counts, Stop gate failure rates, and candidate dead rules to prune.', check: 'rrsi.py summary | prune' },
+      { path: 'engine/config.py', loc: '~151 lines', summary: 'Resolves repo root, loads profiles/*.json, merges .agents/harness.json or local_repos.json fallback.', check: 'unittest config merge' },
+      { path: 'engine/guard.py', loc: '~172 lines', summary: 'Evaluates PreToolUse shell/write rules (read_only, clean-room terms, host-scoped hpc-ssh, regex deny/force_ask) with fail-loud semantics.', check: 'unittest deny/ask cases' },
+      { path: 'engine/gates.py', loc: '~218 lines', summary: 'Computes SHA1 working-tree hash vs state/last_green, filters gates by changed-file globs, enforces 2-retry cap and 60s budget.', check: 'unittest hash & retry cap' },
+      { path: 'engine/checks.py', loc: '~162 lines', summary: 'Built-in sub-second deterministic Python checks: relative Markdown link verifier, awk LC_ALL=C scan, OpenFOAM banner */ check, FOAM FATAL log scan, LaTeX [F] check.', check: 'unittest synthetic fixtures' },
+      { path: 'engine/session.py', loc: '~86 lines', summary: 'Builds <=8-line SessionStart summary (profiles, git branch/dirty count, top STATUS/TODO lines, last 2 ledger rows).', check: 'unittest <=8 line cap' },
+      { path: 'engine/telemetry.py', loc: '~44 lines', summary: 'Append-only JSONL writer for events.jsonl (only logs blocks, prompts, and Stop gate outcomes).', check: 'unittest JSONL schema' },
+      { path: 'profiles/*.json', loc: '6 tiny files', summary: 'Declarative Day-0 presets: base, openfoam, markdown-docs, latex, clean-room, hpc-ssh.', check: 'JSON schema validation' },
+      { path: 'examples/*.harness.json', loc: '3 templates', summary: 'Starter manifests for CFD/OpenFOAM, LaTeX manuscripts, and IP clean-room hardware repositories.', check: 'Valid JSON manifests' },
+      { path: 'workflows/*.py', loc: '2 templates', summary: 'Antigravity run_workflow scripts: implement_critic_gate.py (fresh implementer + critic + oracle) and parallel_audit.py (typed fan-out).', check: 'Python AST syntax check' },
+      { path: 'tests/test_harness.py', loc: '~300 lines', summary: 'End-to-end unittest suite exercising both runtimes, host-scoped hpc-ssh, Stop retry caps, and zero hardcoded /home/<user> path checks.', check: 'python3 -m unittest -v' }
+    ];
+
+    let activeFile = 0;
+    function renderFiles() {
+      const container = document.getElementById('file-tree');
+      container.innerHTML = '';
+      FILES.forEach((f, i) => {
+        const b = document.createElement('button');
+        b.className = 'text-left px-3 py-2 rounded border ' +
+          (i === activeFile ? 'border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] font-semibold' : 'border-[var(--card-border)] bg-transparent text-[var(--foreground)]');
+        b.textContent = f.path;
+        b.onclick = () => { activeFile = i; renderFiles(); };
+        container.appendChild(b);
+      });
+      const f = FILES[activeFile];
+      document.getElementById('file-name').textContent = '$HARNESIUM_ROOT/' + f.path;
+      document.getElementById('file-summary').textContent = f.summary;
+      document.getElementById('file-loc').textContent = f.loc;
+      document.getElementById('file-check').textContent = f.check;
+    }
+    renderFiles();
+
+    // ---- Tab 5: 5-Step Adoption Checklist ----
+    const STEPS = [
+      { n: 1, title: 'Clone & Run Unit Suite', action: 'Clone Harnesium locally and run the stdlib unittest suite to confirm Python 3 and git behavior on your machine.', verify: 'python3 -m unittest discover -s tests -v passes 100% of tests.' },
+      { n: 2, title: 'Wire Global Runtime Hooks', action: 'Add the copy-paste hooks block from README.md into ~/.gemini/config/hooks.json (Antigravity) and/or ~/.claude/settings.json (Claude Code).', verify: 'Open a new session in any git repo and confirm the <=8-line [harnesium] SessionStart header appears.' },
+      { n: 3, title: 'Attach a Repo Manifest (or Local Fallback)', action: 'Copy a starter template from examples/*.harness.json to <repo>/.agents/harness.json, or map external team repos in gitignored local_repos.json.', verify: 'Piped PreToolUse write to a read_only path returns deny; Stop on a clean repo exits in <100ms.' },
+      { n: 4, title: 'Use Fresh-Context Outer Loops for Heavy Work', action: 'Run workflows/implement_critic_gate.py via Antigravity run_workflow or bin/loop.py in tmux for multi-round refactors and long test suites.', verify: 'Each round logs 1 structured ACCEPT/REJECT/ESCALATE row to ledger.jsonl.' },
+      { n: 5, title: 'Prune Dead Rules with RRSI', action: 'After ~10 real sessions, run python3 bin/rrsi.py summary and python3 bin/rrsi.py prune to inspect rule hit rates.', verify: 'Delete rules and gates that never fire and never prevent failures.' }
+    ];
+
+    const rolloutEl = document.getElementById('rollout-steps');
+    STEPS.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'p-3 rounded border border-[var(--card-border)] bg-[var(--content)] flex flex-col md:flex-row md:items-start gap-3 text-xs';
+      card.innerHTML = `
+        <div class="font-mono font-semibold text-[var(--primary)] shrink-0">STEP 0${s.n}</div>
+        <div class="space-y-1 flex-1">
+          <div class="font-semibold text-[var(--foreground)]">${s.title}</div>
+          <div class="text-[var(--muted-foreground)]">${s.action}</div>
+          <div class="font-mono text-[var(--success)] pt-1">Verify: ${s.verify}</div>
+        </div>
+      `;
+      rolloutEl.appendChild(card);
+    });
+  </script>
+</body>
+</html>

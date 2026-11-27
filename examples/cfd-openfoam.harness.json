@@ -1,0 +1,15 @@
+{
+  "profiles": ["base", "openfoam", "markdown-docs"],
+  "state_files": ["STATUS.md"],
+  "read_only": ["build/generated/", "raw_data/"],
+  "stop_max_retries": 2,
+  "stop_budget_seconds": 60,
+  "gates": [
+    {
+      "name": "cfd-quick-regression",
+      "globs": ["cases/benchmark/**"],
+      "command": "./cases/benchmark/Alltest",
+      "timeout": 45
+    }
+  ]
+}

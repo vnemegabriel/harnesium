@@ -1,0 +1,86 @@
+"""Compact SessionStart context builder (hard-capped at 8 lines)."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+
+def _git_info(repo_root: Path) -> tuple[str, int]:
+    branch = "no-git"
+    dirty = 0
+    if not (repo_root / ".git").exists():
+        return branch, dirty
+    try:
+        b = subprocess.run(
+            ["git", "-C", str(repo_root), "branch", "--show-current"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        if b.returncode == 0 and b.stdout.strip():
+            branch = b.stdout.strip()
+        s = subprocess.run(
+            ["git", "-C", str(repo_root), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        if s.returncode == 0:
+            dirty = len([ln for ln in s.stdout.splitlines() if ln.strip()])
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return branch, dirty
+
+
+def build_session_summary(cfg: dict[str, Any]) -> str:
+    repo_str = cfg.get("repo_root", "")
+    profiles = ",".join(cfg.get("profiles", ["base"]))
+    if not repo_str:
+        return f"[harnesium] workspace=none profiles={profiles}"
+
+    repo_root = Path(repo_str)
+    branch, dirty = _git_info(repo_root)
+    lines: list[str] = [
+        f"[harnesium] repo={cfg['repo_name']} profiles={profiles} branch={branch} dirty={dirty}"
+    ]
+
+    # Pull up to 4 concise lines from declared state_files
+    for rel in cfg.get("state_files", []):
+        if len(lines) >= 6:
+            break
+        p = repo_root / rel
+        if not p.is_file():
+            continue
+        try:
+            raw = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        picked = 0
+        for ln in raw:
+            s = ln.strip()
+            if not s or s.startswith("---"):
+                continue
+            lines.append(f"[state:{rel}] {s[:110]}")
+            picked += 1
+            if picked >= 2 or len(lines) >= 6:
+                break
+
+    # Pull last 2 rows from repo ledger.jsonl if present
+    ledger = repo_root / "ledger.jsonl"
+    if ledger.is_file() and len(lines) < 8:
+        try:
+            rows = [ln for ln in ledger.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            for raw_row in rows[-2:]:
+                if len(lines) >= 8:
+                    break
+                obj = json.loads(raw_row)
+                r = obj.get("round", "?")
+                v = obj.get("verdict", "?")
+                hyp = str(obj.get("hypothesis", ""))[:70]
+                lines.append(f"[ledger] r{r} {v}: {hyp}")
+        except (OSError, json.JSONDecodeError):
+            pass
+
+    return "\n".join(lines[:8])

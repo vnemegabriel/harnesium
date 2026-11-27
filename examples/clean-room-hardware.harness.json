@@ -1,0 +1,8 @@
+{
+  "profiles": ["base", "markdown-docs", "clean-room"],
+  "state_files": ["README.md"],
+  "clean_room_deny_regex": [
+    "\\bPROPRIETARY_VENDOR\\b",
+    "\\bRESTRICTED_LAB\\b"
+  ]
+}

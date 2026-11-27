@@ -1,0 +1,36 @@
+{
+  "name": "base",
+  "description": "Universal fail-loud safety rails active on every workspace.",
+  "deny_shell": [
+    {
+      "id": "base.no-sudo",
+      "pattern": "(^|[;&|\\s])sudo\\b",
+      "reason": "sudo is blocked from agent sessions."
+    },
+    {
+      "id": "base.no-git-push",
+      "pattern": "\\bgit\\b[^|;&\\n]*\\bpush\\b",
+      "reason": "git push requires explicit human execution."
+    },
+    {
+      "id": "base.no-verify-bypass",
+      "pattern": "\\bgit\\b[^|;&\\n]*--no-verify\\b",
+      "reason": "Bypassing git hooks with --no-verify is blocked."
+    },
+    {
+      "id": "base.no-root-rm",
+      "pattern": "\\brm\\s+(-[a-zA-Z]*r[a-zA-Z]*\\s+|-[a-zA-Z]*f[a-zA-Z]*\\s+)*(/\\s*$|/\\*|$HOME\\s*$|~\\s*$)",
+      "reason": "Destructive root/home deletion is blocked."
+    }
+  ],
+  "force_ask_shell": [
+    {
+      "id": "base.git-destructive",
+      "pattern": "\\bgit\\b[^|;&\\n]*\\b(reset\\s+--hard|clean\\s+-[a-zA-Z]*f|checkout\\s+--\\s|restore\\s+--worktree)\\b",
+      "reason": "Destructive git working-tree operation requires confirmation."
+    }
+  ],
+  "read_only": [
+    "/opt/"
+  ]
+}
