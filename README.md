@@ -1,7 +1,5 @@
 # Harnesium — Deterministic Agent Harness for Engineering Workflows
 
-## Orientation Abstract (3-Minute Grasp)
-
 **Why Harnesium exists:** Prompt-based rules in `GEMINI.md`, `CLAUDE.md`, or `AGENTS.md` are soft instructions: they decay over long sessions, fail to stop premature "I'm done" exits, and drift when you switch between agent runtimes. Harnesium moves deterministic safety invariants, IP clean-room filters, and fast verification gates out of LLM memory into a tiny, zero-dependency Python 3 stdlib hook engine shared by **Google Antigravity** and **Claude Code**, while isolating multi-round or heavy compute jobs inside fresh-context orchestrators.
 
 **How the pieces fit together:**
