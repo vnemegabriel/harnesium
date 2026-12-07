@@ -647,7 +647,7 @@
       guard: {
         title: 'PreToolUse Rule Evaluator',
         path: '$HARNESIUM_ROOT/engine/guard.py',
-        desc: 'Evaluates normalized shell commands and file writes against read_only paths, clean-room regexes, SSH host scoping, and destructive command rules before execution.',
+        desc: 'Evaluates normalized shell commands and file writes (Write, Edit, MultiEdit, NotebookEdit, and visible shell write targets) against read_only paths, clean-room regexes, SSH host scoping, and destructive command rules before execution. These regex checks catch mistakes; they are not a security boundary (e.g. G=git; $G push passes). See README, Threat model.',
         inp: 'Normalized tool action + merged repo/profile policy',
         out: '(decision: allow|deny|force_ask, rule_id, reason)',
         inv: 'Fail-loud only; never mutates arguments silently.'

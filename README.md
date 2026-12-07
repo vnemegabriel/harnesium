@@ -124,8 +124,23 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 | `openfoam` | CFD & numerical simulation | Blocks staging `polyMesh`, `processor*`, `postProcessing/`, `log.*`; flags `awk` without `LC_ALL=C`, stray `*/` in OpenFOAM banners, and `FOAM FATAL` logs. |
 | `markdown-docs` | Technical documentation | Verifies every relative Markdown link resolves on disk when `**/*.md` files change. |
 | `latex` | Papers, theses & manuals | Flags unverified `[F]` evidence tags inside edited `**/*.tex` files; pairs with repo `make` gates. |
-| `clean-room` | IP-sensitive & regulated work | Blocks writes matching configured `clean_room_deny_regex` terms or paths. |
+| `clean-room` | IP-sensitive & regulated work | Blocks writes matching configured `clean_room_deny_regex` terms or paths, across Write, Edit, MultiEdit, NotebookEdit, and visible shell writes. |
 | `hpc-ssh` | Remote cluster / HPC runs | Blocks deleting `runs-*` or mutating active sweep scripts over SSH; prompts on non-read-only SSH to configured `hpc_hosts`. |
+
+### Threat model: what the guards are and are not
+
+The guards catch mistakes. They are not a security boundary.
+
+`deny_shell`, `force_ask_shell`, `read_only`, and `clean_room_deny_regex` are regex and static-parse checks over the text of a tool call. They stop an agent that is working honestly from doing the wrong thing by accident: pushing, writing into generated output, pasting a vendor term into a file. They do not stop an agent, or a prompt injection, that is trying to get around them. For example, `G=git; $G push` passes the `base.no-git-push` rule, because the regex never sees `git push`.
+
+`read_only` and clean-room apply to every write tool (`Write`, `Edit`, `MultiEdit`, `NotebookEdit`, Antigravity `write_file`/`edit_file`) and to shell commands whose write targets are visible in the text: redirects (`>`, `>>`, `2>`, `&>`), `tee`, `sed -i`/`perl -i`, `cp`/`mv`/`install`/`ln`/`rsync`, `rm`/`touch`/`truncate`/`mkdir`, and `dd of=`. Relative shell paths resolve against the repository root. The parser does not see through:
+
+- variables, `eval`, command substitution, or aliases (`T=build/generated; echo x > $T/out`);
+- a `cd` earlier in the same command;
+- interpreters that write files themselves (`python -c`, `node -e`, PowerShell `Set-Content`/`Out-File`);
+- scripts or Makefiles that the command runs.
+
+If you need a real boundary, enforce it below the agent: OS file permissions or a read-only mount for protected paths, a container or VM without network credentials for pushes, and branch protection on the remote.
 
 ---
 
