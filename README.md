@@ -23,6 +23,18 @@ export HARNESIUM_ROOT="$(pwd)"
 python3 -m unittest discover -s tests -v
 ```
 
+**Windows (PowerShell):**
+
+```powershell
+git clone https://github.com/vnemegabriel/harnesium.git
+cd harnesium
+$env:HARNESIUM_ROOT = (Get-Location).Path
+py -3 -m unittest discover -s tests -v
+py -3 tests\smoke_hook.py
+```
+
+CI runs the unit tests and `tests/smoke_hook.py` (a black-box drive of `bin/hook.py` over stdin, using a repo path with a space and a non-ASCII character) on Linux, macOS and Windows.
+
 ### 2. Wire Your Agent Runtime(s)
 
 Replace `<HARNESIUM_ROOT>` with the absolute path to your cloned directory (for example, `~/src/harnesium`).
@@ -105,6 +117,23 @@ Replace `<HARNESIUM_ROOT>` with the absolute path to your cloned directory (for 
 }
 ```
 
+#### Windows hook commands
+
+The commands above assume a POSIX shell with `python3` on `PATH`. On Windows, use this form instead in every `"command"` field, for both runtimes:
+
+```json
+"command": "py -3 \"C:/Users/<you>/src/harnesium/bin/hook.py\" --event PreToolUse"
+```
+
+Why each part matters:
+
+- **`py -3`, not `python3`.** On a stock Windows install `python3` is usually the Microsoft Store alias stub. It exits with an error and no hook output, so the hook fails without telling you. The `py` launcher ships with the python.org installer and resolves the same way in cmd, PowerShell and Git Bash. If you installed Python another way and have no `py`, use `python` and check `python --version` first.
+- **Quote the path.** `C:/Users/First Last/...` contains a space. Unquoted, the shell splits it and the hook never starts.
+- **Forward slashes.** Python accepts them on Windows, they need no escaping in JSON, and Git Bash does not treat them as escape sequences the way it treats `\`.
+- **Encoding is handled.** `bin/hook.py` reads the runtime's JSON as UTF-8 and writes UTF-8 whatever the console code page is, so paths like `C:\Users\José` work without setting `PYTHONUTF8`.
+
+Paths in `.agents/harness.json` (`read_only`, `state_files`) and `local_repos.json` keys can be relative to the repo or absolute Windows paths (`C:/work/project`). The POSIX entries in `profiles/base.json` such as `/opt/` resolve to `C:\opt\` on Windows and are harmless there.
+
 ### 3. Attach a Project Manifest
 
 Copy one of the starter manifests from `examples/` into your project as `.agents/harness.json`, or copy `local_repos.example.json` to `local_repos.json` (gitignored) to configure external/shared repositories without touching their git history.
@@ -141,11 +170,14 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 - `workflows/` — Antigravity `run_workflow` templates (`implement_critic_gate.py`, `parallel_audit.py`).
 - `local_repos.example.json` — Template for gitignored `local_repos.json` local path overrides.
 - `tests/test_harness.py` — End-to-end unit tests for both Antigravity and Claude Code wire payloads.
+- `tests/smoke_hook.py` — Black-box hook smoke test run in CI on Linux, macOS and Windows.
+- `.github/workflows/ci.yml` — Cross-OS CI matrix (unit tests + hook smoke test under bash, PowerShell and cmd).
 
 ## Verification & RRSI Commands
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v   # Windows: py -3 instead of python3
+python3 tests/smoke_hook.py
 python3 bin/rrsi.py summary
 python3 bin/rrsi.py prune
 python3 bin/loop.py --dry-run --spec README.md --oracle "echo ok"
