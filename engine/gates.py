@@ -18,6 +18,9 @@ _BYPASS_REASONS = {
     "TERMINAL_CUSTOM_HOOK",
 }
 
+_CONTINUE_TAIL_LINES = 25  # what the agent sees on an auto-fix retry
+_ESCALATE_MAX_LINES = 200  # per check, what the human sees inline; the full text goes to the report file
+
 _SKIP_HASH_PARTS = {".git", "polyMesh", "postProcessing", "build", "__pycache__", ".venv"}
 
 
@@ -79,6 +82,28 @@ def _workspace_signature(repo_root: Path, changed: list[str]) -> str:
             except OSError:
                 pass
     return h.hexdigest()[:16]
+
+
+def _tail(text: str, n: int) -> str:
+    lines = text.splitlines()
+    if len(lines) <= n:
+        return text
+    return f"... ({len(lines) - n} earlier lines omitted)\n" + "\n".join(lines[-n:])
+
+
+def _write_escalation_report(repo_id: str, session_id: str, failures: list[tuple[str, str]]) -> Path | None:
+    """Persist the untruncated failure output so nothing is lost, whatever the runtime displays."""
+    d = _state_dir() / "escalations"
+    stamp = time.strftime("%Y%m%dT%H%M%S")
+    sid = hashlib.sha1((session_id or "default").encode()).hexdigest()[:8]
+    path = d / f"{repo_id}-{stamp}-{sid}.log"
+    body = "\n\n".join(f"--- {fid} ---\n{msg}" for fid, msg in failures)
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        path.write_text(body + "\n", encoding="utf-8")
+        return path
+    except OSError:
+        return None
 
 
 def _load_retries() -> dict[str, int]:
@@ -156,7 +181,7 @@ def evaluate_stop(
             continue
         errs = fn(repo_root, matched)
         if errs:
-            failures.append((chk.get("id", chk["check"]), "\n".join(errs[:25])))
+            failures.append((chk.get("id", chk["check"]), "\n".join(errs)))
 
     for gate in cfg.get("gates", []):
         elapsed = time.monotonic() - started
@@ -181,8 +206,7 @@ def evaluate_stop(
             )
             if res.returncode != 0:
                 combined = ((res.stdout or "") + "\n" + (res.stderr or "")).strip()
-                tail = "\n".join(combined.splitlines()[-25:])
-                failures.append((gate.get("name", "gate"), tail or f"exit status {res.returncode}"))
+                failures.append((gate.get("name", "gate"), combined or f"exit status {res.returncode}"))
         except subprocess.TimeoutExpired:
             failures.append((gate.get("name", "gate"), f"timed out after {rem}s"))
         except OSError as exc:
@@ -204,15 +228,23 @@ def evaluate_stop(
 
     current_retries = max(int(retries_map.get(retry_key, 0)), int(execution_num))
     failed_ids = ",".join(fid for fid, _ in failures)
-    formatted = "\n\n".join(f"--- {fid} ---\n{msg}" for fid, msg in failures)
 
     if current_retries < max_retries:
         retries_map[retry_key] = current_retries + 1
         _save_retries(retries_map)
         header = f"[Harnesium Stop Gate {current_retries + 1}/{max_retries}] Fix before finishing:"
+        formatted = "\n\n".join(f"--- {fid} ---\n{_tail(msg, _CONTINUE_TAIL_LINES)}" for fid, msg in failures)
         return ("continue", failed_ids, f"{header}\n{formatted}")
 
-    # Retry cap reached: clear counter and escalate back to user
+    # Retry cap reached: clear counter and escalate back to the human with the failure output.
     retries_map.pop(retry_key, None)
     _save_retries(retries_map)
-    return ("escalate", failed_ids, formatted)
+    report = _write_escalation_report(repo_id, session_id, failures)
+    header = (
+        f"[Harnesium Stop Gate ESCALATION] {len(failures)} check(s) still failing after "
+        f"{max_retries} auto-fix attempt(s) in {cfg.get('repo_name', repo_root.name)}. "
+        "The agent was allowed to stop; human review needed."
+    )
+    formatted = "\n\n".join(f"--- {fid} ---\n{_tail(msg, _ESCALATE_MAX_LINES)}" for fid, msg in failures)
+    footer = f"\n\nFull output: {report}" if report else ""
+    return ("escalate", failed_ids, f"{header}\n\n{formatted}{footer}")
