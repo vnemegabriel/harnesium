@@ -75,7 +75,12 @@ def main() -> int:
     parser.add_argument("--event", default=None)
     ns, _ = parser.parse_known_args()
 
-    raw = sys.stdin.read().strip()
+    # Runtimes speak UTF-8 JSON. Never rely on the locale codec (cp1252 on most Windows
+    # installs mangles non-ASCII paths such as C:\Users\José). Tolerate a BOM from PowerShell.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    raw = sys.stdin.buffer.read().decode("utf-8-sig", errors="replace").strip()
     try:
         payload = json.loads(raw) if raw else {}
     except json.JSONDecodeError:
