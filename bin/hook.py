@@ -13,6 +13,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from engine.config import load_config
+from engine.escalation import pop_pending, queue_pending
 from engine.gates import evaluate_stop
 from engine.guard import evaluate_pre_tool
 from engine.session import build_session_summary
@@ -85,6 +86,23 @@ def main() -> int:
 
     runtime = detect_runtime(payload)
     event = detect_event(payload, ns.event)
+
+    if event == "PreInvocation":
+        # Antigravity only. Runs before every model call, so it skips config loading entirely.
+        pending = pop_pending(str(payload.get("conversationId") or "default"))
+        if pending:
+            emit_json(
+                {
+                    "injectSteps": [
+                        {"errorMessage": {"userMessage": pending}},
+                        {"systemMessage": {"systemMessage": pending}},
+                    ]
+                }
+            )
+        else:
+            emit_json({})
+        return 0
+
     cwd = extract_cwd(payload)
     cfg = load_config(cwd)
 
@@ -153,19 +171,27 @@ def main() -> int:
                 outcome=outcome if outcome != "allow" else "pass",
                 rule_id=rule_id,
                 detail=msg,
+                detail_limit=None if outcome == "escalate" else 240,
             )
 
         if runtime == "antigravity":
             if outcome == "continue":
                 emit_json({"decision": "continue", "reason": msg})
-            else:
-                emit_json({"decision": "allow"})
+                return 0
+            if outcome == "escalate":
+                # Stop output has no human-visible field; deliver on the next PreInvocation.
+                queue_pending(session_id, msg)
+                sys.stderr.write(msg + "\n")
+            emit_json({"decision": "allow"})
             return 0
 
         # Claude Code wire format
         if outcome == "continue":
             sys.stderr.write(msg + "\n")
             return 2
+        if outcome == "escalate":
+            # systemMessage is shown to the user; exit 0 lets Claude stop.
+            emit_json({"systemMessage": msg})
         return 0
 
     # Unknown event: fail open cleanly

@@ -6,7 +6,7 @@
 1. **Dual-Runtime Adapter (`bin/hook.py`):** One CLI entrypoint wired into both Antigravity (`~/.gemini/config/hooks.json`) and Claude Code (`~/.claude/settings.json`). Auto-detects each runtime's wire schema, normalizes tool calls, and enforces fail-loud decisions (`allow`, `deny`, `force_ask`, `continue`) with zero silent argument rewriting.
 2. **Pre-Project Domain Profiles (`profiles/*.json`):** Reusable Day-0 engineering presets (`base`, `openfoam`, `markdown-docs`, `latex`, `clean-room`, `hpc-ssh`). Any repo opts in with one small `.agents/harness.json` — or maps externally via gitignored `local_repos.json` when you prefer not to commit harness files into a shared/team repository.
 3. **Hybrid Loop Model:**
-   - **Inner loop (`Stop` hook, `<= 60s`):** SHA1 hash-gated (`last_green`) and changed-file glob-scoped. Unchanged turns exit in `< 100 ms`; failing checks block premature stop up to 2 auto-fix retries before escalating the exact failure output back to the human.
+   - **Inner loop (`Stop` hook, `<= 60s`):** SHA1 hash-gated (`last_green`) and changed-file glob-scoped. Unchanged turns exit in `< 100 ms`; failing checks block premature stop up to 2 auto-fix retries before escalating the failure output back to the human (inline up to 200 lines per check; the untruncated output is saved under `state/escalations/` and logged whole in `events.jsonl`).
    - **Outer loop (`workflows/*.py` & `bin/loop.py`):** Fresh-context multi-round execution (implementer -> critic -> deterministic oracle) backed by a flat append-only `ledger.jsonl` so long tasks never suffer context rot.
 4. **RRSI Telemetry (`events.jsonl` + `bin/rrsi.py`):** *Regularized Rule Self-Improvement* — logs every block, confirmation prompt, and gate outcome so you can prune dead rules that never prevent real failures.
 
@@ -57,10 +57,19 @@ Replace `<HARNESIUM_ROOT>` with the absolute path to your cloned directory (for 
         "command": "python3 <HARNESIUM_ROOT>/bin/hook.py --event Stop",
         "timeout": 65
       }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 <HARNESIUM_ROOT>/bin/hook.py --event PreInvocation",
+        "timeout": 5
+      }
     ]
   }
 }
 ```
+
+`PreInvocation` delivers Stop escalations. Antigravity's `Stop` output has no field the human sees once the stop is allowed, so when the retry cap is hit Harnesium queues the report for that conversation and shows it as an `errorMessage` at your next prompt (before the model runs). Without this hook, escalations still land in `events.jsonl` and `state/escalations/*.log`, but nothing is shown.
 
 **Claude Code (`~/.claude/settings.json` — merge under the top-level `"hooks"` key):**
 
@@ -105,6 +114,8 @@ Replace `<HARNESIUM_ROOT>` with the absolute path to your cloned directory (for 
 }
 ```
 
+On Claude Code, a Stop escalation is printed as a `systemMessage`, which is shown to you as the session ends.
+
 ### 3. Attach a Project Manifest
 
 Copy one of the starter manifests from `examples/` into your project as `.agents/harness.json`, or copy `local_repos.example.json` to `local_repos.json` (gitignored) to configure external/shared repositories without touching their git history.
@@ -132,7 +143,7 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 ## Repository Map
 
 - `docs/architecture-guide.html` — Standalone interactive architecture diagram, dual-runtime wire simulator, and manifest builder (open directly in any browser).
-- `bin/hook.py` — Unified lifecycle hook entrypoint (`SessionStart`, `PreToolUse`, `Stop`).
+- `bin/hook.py` — Unified lifecycle hook entrypoint (`SessionStart`, `PreToolUse`, `Stop`, and Antigravity `PreInvocation` for escalation delivery).
 - `bin/loop.py` — Headless fresh-context outer loop driver (`agy -p` / `claude -p`) writing `ledger.jsonl`.
 - `bin/rrsi.py` — Telemetry summary and dead-rule pruning report (`python3 bin/rrsi.py summary | prune | tail`).
 - `engine/` — Pure Python 3 stdlib modules (`config.py`, `guard.py`, `gates.py`, `checks.py`, `session.py`, `telemetry.py`).

@@ -18,8 +18,13 @@ def record_event(
     rule_id: str = "",
     detail: str = "",
     extra: dict[str, Any] | None = None,
+    detail_limit: int | None = 240,
 ) -> None:
-    """Append one compact JSONL line to HARNESIUM_ROOT/events.jsonl."""
+    """Append one JSONL line to HARNESIUM_ROOT/events.jsonl.
+
+    ``detail`` is cut to ``detail_limit`` characters to keep routine rows compact;
+    pass ``detail_limit=None`` for events (such as Stop escalations) that must be kept whole.
+    """
     path = get_root() / "events.jsonl"
     row: dict[str, Any] = {
         "ts": dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds"),
@@ -31,7 +36,7 @@ def record_event(
     if rule_id:
         row["rule_id"] = rule_id
     if detail:
-        row["detail"] = detail[:240]
+        row["detail"] = detail if detail_limit is None else detail[:detail_limit]
     if extra:
         row.update(extra)
 
