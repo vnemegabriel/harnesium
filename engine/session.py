@@ -17,6 +17,8 @@ def _git_info(repo_root: Path) -> tuple[str, int]:
             ["git", "-C", str(repo_root), "branch", "--show-current"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=3,
         )
         if b.returncode == 0 and b.stdout.strip():
@@ -25,6 +27,8 @@ def _git_info(repo_root: Path) -> tuple[str, int]:
             ["git", "-C", str(repo_root), "status", "--porcelain"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=3,
         )
         if s.returncode == 0:

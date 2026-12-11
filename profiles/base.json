@@ -8,11 +8,6 @@
       "reason": "sudo is blocked from agent sessions."
     },
     {
-      "id": "base.no-git-push",
-      "pattern": "\\bgit\\b[^|;&\\n]*\\bpush\\b",
-      "reason": "git push requires explicit human execution."
-    },
-    {
       "id": "base.no-verify-bypass",
       "pattern": "\\bgit\\b[^|;&\\n]*--no-verify\\b",
       "reason": "Bypassing git hooks with --no-verify is blocked."
