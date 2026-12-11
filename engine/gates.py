@@ -33,6 +33,8 @@ def _git(repo_root: Path, args: list[str], timeout: int = 5) -> tuple[int, str]:
             ["git", "-C", str(repo_root), *args],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
         )
         return res.returncode, res.stdout
@@ -177,6 +179,8 @@ def evaluate_stop(
                 cwd=str(repo_root),
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=rem,
             )
             if res.returncode != 0:

@@ -48,6 +48,8 @@ def resolve_repo_root(cwd: str | None) -> Path | None:
             ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=3,
         )
         if res.returncode == 0 and res.stdout.strip():
