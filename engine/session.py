@@ -1,10 +1,12 @@
-"""Compact SessionStart context builder (hard-capped at 8 lines)."""
+"""Compact SessionStart context builder (hard-capped at 14 lines)."""
 from __future__ import annotations
 
 import json
 import subprocess
 from pathlib import Path
 from typing import Any
+
+from engine.memory import list_memories, recent_antigravity_chats, stale_memories
 
 
 def _git_info(repo_root: Path) -> tuple[str, int]:
@@ -87,4 +89,22 @@ def build_session_summary(cfg: dict[str, Any]) -> str:
         except (OSError, json.JSONDecodeError):
             pass
 
-    return "\n".join(lines[:8])
+    # Active persistent memory index for this repo
+    mem_items = list_memories(repo_name=cfg["repo_name"], include_global=False)
+    if mem_items and len(lines) < 11:
+        names = ", ".join(it["name"] for it in mem_items[:6])
+        if len(mem_items) > 6:
+            names += f" (+{len(mem_items) - 6})"
+        stale = stale_memories(repo_root, repo_name=cfg["repo_name"])
+        stale_tag = f" stale={len(stale)}" if stale else ""
+        lines.append(f"[memory:{cfg['repo_name']}]{stale_tag} {names}")
+
+    # Last 3 Antigravity chats for this workspace (read-only FTS DB)
+    recent = recent_antigravity_chats(workspace_path=str(repo_root), limit=3)
+    for chat in recent:
+        if len(lines) >= 14:
+            break
+        title = chat["title"][:64]
+        lines.append(f"[chat] {chat['date']} {title} ({chat['link']})")
+
+    return "\n".join(lines[:14])
