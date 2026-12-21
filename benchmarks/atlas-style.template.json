@@ -1,0 +1,30 @@
+{
+  "suite": "atlas-me-import-template",
+  "note": "Schema template for importing official Handshake ATLAS Mechanical Engineering tasks. Private ATLAS task sets are not bundled because they are not publicly distributed.",
+  "cases": [
+    {
+      "id": "atlas-task-placeholder-001",
+      "profiles": ["base", "mechanical-engineering"],
+      "acceptance": {
+        "goal": "Replace with the engineering task objective and decision context.",
+        "criteria": [
+          {
+            "name": "primary_engineering_metric",
+            "metric": "replace_with_metric_key",
+            "operator": "<=",
+            "target": 0.0,
+            "unit": "SI",
+            "epsilon": 0.0,
+            "source_ref": "handshake-atlas-me",
+            "hard": true
+          }
+        ],
+        "budget": {"max_rounds": 3, "max_wall_minutes": 30},
+        "non_goals": ["List items explicitly out of scope for this iteration."]
+      },
+      "measurements": {"replace_with_metric_key": 0.0},
+      "round": 1,
+      "expected_verdict": "SUFFICIENT"
+    }
+  ]
+}

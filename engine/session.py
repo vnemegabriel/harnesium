@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from engine.acceptance import load_acceptance, validate_acceptance
 from engine.memory import list_memories, recent_antigravity_chats, stale_memories
 
 
@@ -89,9 +90,19 @@ def build_session_summary(cfg: dict[str, Any]) -> str:
         except (OSError, json.JSONDecodeError):
             pass
 
+    # Acceptance criteria status (reminds user + cites source when incomplete)
+    acc = load_acceptance(repo_root)
+    val = validate_acceptance(acc, profiles=cfg.get("profiles", ["base"]))
+    if len(lines) < 11:
+        if val["complete"]:
+            lines.append(f"[acceptance] COMPLETE goal={str(acc.get('goal', ''))[:70]}")
+        else:
+            cite = ", ".join(s["id"] for s in val["suggested_sources"][:2])
+            lines.append(f"[acceptance] INCOMPLETE ({len(val['issues'])} gaps; cite: {cite})")
+
     # Active persistent memory index for this repo
     mem_items = list_memories(repo_name=cfg["repo_name"], include_global=False)
-    if mem_items and len(lines) < 11:
+    if mem_items and len(lines) < 12:
         names = ", ".join(it["name"] for it in mem_items[:6])
         if len(mem_items) > 6:
             names += f" (+{len(mem_items) - 6})"
@@ -102,9 +113,9 @@ def build_session_summary(cfg: dict[str, Any]) -> str:
     # Last 3 Antigravity chats for this workspace (read-only FTS DB)
     recent = recent_antigravity_chats(workspace_path=str(repo_root), limit=3)
     for chat in recent:
-        if len(lines) >= 14:
+        if len(lines) >= 15:
             break
         title = chat["title"][:64]
         lines.append(f"[chat] {chat['date']} {title} ({chat['link']})")
 
-    return "\n".join(lines[:14])
+    return "\n".join(lines[:15])
