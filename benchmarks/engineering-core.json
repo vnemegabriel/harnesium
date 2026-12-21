@@ -1,0 +1,97 @@
+{
+  "suite": "engineering-core",
+  "note": "Local verification suite exercising acceptance ('good enough for now') contracts and source citations.",
+  "cases": [
+    {
+      "id": "incomplete-criteria-triggers-source-reminder",
+      "profiles": ["base", "openfoam"],
+      "acceptance": {
+        "goal": "Validate mesh quality before production run",
+        "criteria": [],
+        "budget": {},
+        "non_goals": []
+      },
+      "measurements": {},
+      "expected_verdict": "INCOMPLETE"
+    },
+    {
+      "id": "cfd-screening-sufficient",
+      "profiles": ["base", "openfoam"],
+      "acceptance": {
+        "goal": "Coarse screening run acceptable within +/- 5% of reference",
+        "criteria": [
+          {
+            "name": "negative_cells",
+            "metric": "neg_vol",
+            "operator": "==",
+            "target": 0,
+            "unit": "cells",
+            "epsilon": 0,
+            "source_ref": "openfoam-v2412-guide"
+          },
+          {
+            "name": "drag_error_pct",
+            "metric": "err_pct",
+            "operator": "<=",
+            "target": 5.0,
+            "unit": "%",
+            "epsilon": 0.2,
+            "source_ref": "asme-vv20-2009"
+          }
+        ],
+        "budget": {"max_rounds": 3},
+        "non_goals": ["fin-tip vortex resolution"]
+      },
+      "measurements": {"neg_vol": 0, "err_pct": 3.4},
+      "round": 1,
+      "expected_verdict": "SUFFICIENT"
+    },
+    {
+      "id": "gci-plateau-escalates",
+      "profiles": ["base", "openfoam"],
+      "acceptance": {
+        "goal": "Verify grid convergence index meets target",
+        "criteria": [
+          {
+            "name": "gci_fine",
+            "metric": "gci_pct",
+            "operator": "<=",
+            "target": 2.0,
+            "unit": "%",
+            "epsilon": 0.1,
+            "source_ref": "roache-1998-gci"
+          }
+        ],
+        "budget": {"max_rounds": 4},
+        "non_goals": ["unsteady wake spectrum"]
+      },
+      "prev_measurements": {"gci_pct": 3.12},
+      "measurements": {"gci_pct": 3.07},
+      "round": 2,
+      "expected_verdict": "PLATEAU"
+    },
+    {
+      "id": "budget-exhausted-fails",
+      "profiles": ["base", "markdown-docs"],
+      "acceptance": {
+        "goal": "Ship documentation with zero broken links",
+        "criteria": [
+          {
+            "name": "broken_links",
+            "metric": "broken_links",
+            "operator": "==",
+            "target": 0,
+            "unit": "links",
+            "epsilon": 0,
+            "source_ref": "iso-26514"
+          }
+        ],
+        "budget": {"max_rounds": 2},
+        "non_goals": ["visual restyling"]
+      },
+      "measurements": {"broken_links": 4},
+      "round": 2,
+      "expected_verdict": "FAIL"
+    }
+  ]
+}
