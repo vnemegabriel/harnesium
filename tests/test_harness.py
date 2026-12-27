@@ -348,6 +348,147 @@ class TestHarnesium(unittest.TestCase):
                     hits.append(f"{path.relative_to(HARNESIUM_ROOT)}:{lineno}: {line.strip()[:100]}")
         self.assertEqual(hits, [], f"Hardcoded /home/<user> paths found:\n" + "\n".join(hits))
 
+    def test_antigravity_write_tools_and_args_enforced(self) -> None:
+        target = str(self.repo / "build" / "generated" / "mesh.csv")
+        # write_to_file targeting read_only path -> deny
+        w = run_hook(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(self.repo),
+                "toolCall": {
+                    "name": "write_to_file",
+                    "args": {"TargetFile": target, "CodeContent": "a,b\n1,2\n"},
+                },
+            },
+            self.env,
+        )
+        self.assertEqual(json.loads(w.stdout)["decision"], "deny")
+
+        # replace_file_content violating clean-room -> deny
+        r = run_hook(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(self.repo),
+                "toolCall": {
+                    "name": "replace_file_content",
+                    "args": {
+                        "TargetFile": str(self.repo / "notes.md"),
+                        "ReplacementContent": "Taken from PROPRIETARY_VENDOR docs",
+                    },
+                },
+            },
+            self.env,
+        )
+        res_r = json.loads(r.stdout)
+        self.assertEqual(res_r["decision"], "deny")
+        self.assertIn("clean-room", res_r["reason"])
+
+        # multi_replace_file_content chunk violating clean-room -> deny
+        m = run_hook(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(self.repo),
+                "toolCall": {
+                    "name": "multi_replace_file_content",
+                    "args": {
+                        "TargetFile": str(self.repo / "notes.md"),
+                        "ReplacementChunks": [
+                            {"ReplacementContent": "clean chunk"},
+                            {"ReplacementContent": "contains RESTRICTED_LAB ref"},
+                        ],
+                    },
+                },
+            },
+            self.env,
+        )
+        res_m = json.loads(m.stdout)
+        self.assertEqual(res_m["decision"], "deny")
+        self.assertIn("clean-room", res_m["reason"])
+
+    def test_chained_ssh_second_invocation_guarded(self) -> None:
+        # First ssh is read-only, second ssh mutates -> must still trigger force_ask
+        chained = run_hook(
+            {
+                "hookEventName": "PreToolUse",
+                "cwd": str(self.repo),
+                "toolCall": {
+                    "name": "run_command",
+                    "args": {
+                        "CommandLine": "ssh hpc-cluster 'ls ~/runs' && ssh hpc-cluster 'touch ~/mutated.txt'"
+                    },
+                },
+            },
+            self.env,
+        )
+        self.assertEqual(json.loads(chained.stdout)["decision"], "force_ask")
+
+    def test_stop_budget_exhausted_does_not_cache_last_green(self) -> None:
+        budget_repo = self.tmp / "budget_repo"
+        budget_repo.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=budget_repo, check=True)
+        subprocess.run(["git", "config", "user.email", "test@local"], cwd=budget_repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=budget_repo, check=True)
+        (budget_repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+        (budget_repo / ".agents").mkdir()
+        (budget_repo / ".agents" / "harness.json").write_text(
+            json.dumps(
+                {
+                    "profiles": ["base"],
+                    "stop_budget_seconds": 0,
+                    "gates": [
+                        {"name": "unit-tests", "globs": ["**/*.py"], "command": "echo should-not-cache"}
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", "."], cwd=budget_repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "init"], cwd=budget_repo, check=True)
+
+        # Modify app.py so Stop gate has a matching gate that gets skipped by 0s budget
+        (budget_repo / "app.py").write_text("x = 2\n", encoding="utf-8")
+        r = run_hook(
+            {"hookEventName": "Stop", "cwd": str(budget_repo), "conversationId": "conv-budget"},
+            self.env,
+        )
+        self.assertEqual(json.loads(r.stdout)["decision"], "allow")
+        # Must NOT have cached any .last_green file for this repo
+        last_greens = list((self.fake_root / "state").glob("*.last_green"))
+        self.assertEqual(last_greens, [])
+        # Telemetry must record budget_exhausted
+        events = (self.fake_root / "events.jsonl").read_text(encoding="utf-8")
+        self.assertIn("stop.budget-exhausted", events)
+
+    def test_session_start_acceptance_is_opt_in(self) -> None:
+        # Default repo without acceptance.json or require_acceptance should NOT spam [acceptance] INCOMPLETE
+        r1 = run_hook({"hookEventName": "SessionStart", "cwd": str(self.repo)}, self.env)
+        msg1 = json.loads(r1.stdout)["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertNotIn("[acceptance]", msg1)
+
+        # Opting in via require_acceptance: true surfaces the reminder
+        manifest_path = self.repo / ".agents" / "harness.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["require_acceptance"] = True
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        r2 = run_hook({"hookEventName": "SessionStart", "cwd": str(self.repo)}, self.env)
+        msg2 = json.loads(r2.stdout)["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertIn("[acceptance] INCOMPLETE", msg2)
+
+    def test_rrsi_prune_separates_safety_from_checks(self) -> None:
+        env = os.environ.copy()
+        env.update(self.env)
+        rrsi = subprocess.run(
+            [sys.executable, str(RRSI_BIN), "prune"], capture_output=True, text=True, env=env, check=True
+        )
+        self.assertIn("Prune candidates (checks/advisory rules never triggered):", rrsi.stdout)
+        self.assertIn("Safety guardrails (never triggered — keep by default):", rrsi.stdout)
+        checks_section, safety_section = rrsi.stdout.split(
+            "Safety guardrails (never triggered — keep by default):", 1
+        )
+        self.assertIn("markdown-docs.links", checks_section)
+        self.assertIn("base.no-root-rm", safety_section)
+        self.assertNotIn("base.no-root-rm", checks_section)
+
 
 if __name__ == "__main__":
     unittest.main()

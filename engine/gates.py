@@ -160,16 +160,18 @@ def evaluate_stop(
         if errs:
             failures.append((chk.get("id", chk["check"]), "\n".join(errs[:25])))
 
+    skipped_gates: list[str] = []
     for gate in cfg.get("gates", []):
-        elapsed = time.monotonic() - started
-        if elapsed >= budget:
-            break
         globs = gate.get("globs", [])
         matched = [f for f in changed if match_any_glob(f, globs)]
         if not matched:
             continue
         cmd = gate.get("command", "")
         if not cmd:
+            continue
+        elapsed = time.monotonic() - started
+        if elapsed >= budget:
+            skipped_gates.append(str(gate.get("name", "gate")))
             continue
         rem = max(5, int(min(gate.get("timeout", 45), budget - elapsed)))
         try:
@@ -197,6 +199,13 @@ def evaluate_stop(
     max_retries = max(1, int(cfg.get("stop_max_retries", 2)))
 
     if not failures:
+        if skipped_gates:
+            # Never cache last_green when budget expired before running every matching gate.
+            return (
+                "allow",
+                "stop.budget-exhausted",
+                f"Stop budget ({int(budget)}s) exhausted; skipped gates: {', '.join(skipped_gates)}",
+            )
         try:
             last_green_file.write_text(sig, encoding="utf-8")
         except OSError:

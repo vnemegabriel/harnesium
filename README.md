@@ -41,7 +41,7 @@ Replace `<HARNESIUM_ROOT>` with the absolute path to your cloned directory (for 
     ],
     "PreToolUse": [
       {
-        "matcher": "run_command|write_file|edit_file",
+        "matcher": "run_command|write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content",
         "hooks": [
           {
             "type": "command",
@@ -120,7 +120,7 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 
 | Profile | Focus | Key Deterministic Guards & Fast Checks |
 | :------ | :---- | :------------------------------------- |
-| `base` | Universal safety (always active) | Blocks `sudo`, `git push`, `--no-verify`, destructive root `rm`; prompts on `git reset --hard` / `clean -f`. |
+| `base` | Universal safety (always active) | Blocks `sudo`, `--no-verify`, destructive root/home `rm`, and writes under `/opt/`; prompts on `git reset --hard` / `clean -f`. |
 | `openfoam` | CFD & numerical simulation | Blocks staging `polyMesh`, `processor*`, `postProcessing/`, `log.*`; flags `awk` without `LC_ALL=C`, stray `*/` in OpenFOAM banners, and `FOAM FATAL` logs. |
 | `markdown-docs` | Technical documentation | Verifies every relative Markdown link resolves on disk when `**/*.md` files change. |
 | `latex` | Papers, theses & manuals | Flags unverified `[F]` evidence tags inside edited `**/*.tex` files; pairs with repo `make` gates. |

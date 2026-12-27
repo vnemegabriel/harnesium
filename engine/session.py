@@ -90,10 +90,10 @@ def build_session_summary(cfg: dict[str, Any]) -> str:
         except (OSError, json.JSONDecodeError):
             pass
 
-    # Acceptance criteria status (reminds user + cites source when incomplete)
+    # Acceptance criteria status (only shown when repo defines acceptance or explicitly opts in)
     acc = load_acceptance(repo_root)
-    val = validate_acceptance(acc, profiles=cfg.get("profiles", ["base"]))
-    if len(lines) < 11:
+    if (acc or cfg.get("require_acceptance")) and len(lines) < 11:
+        val = validate_acceptance(acc, profiles=cfg.get("profiles", ["base"]))
         if val["complete"]:
             lines.append(f"[acceptance] COMPLETE goal={str(acc.get('goal', ''))[:70]}")
         else:

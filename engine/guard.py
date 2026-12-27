@@ -40,49 +40,61 @@ def _is_under(target: Path, prefix: Path) -> bool:
     return t == p or t.startswith(p + os.sep)
 
 
-def _extract_ssh_target_and_remote(command: str) -> tuple[str, str]:
-    """Extract (host, remote_command) from the first ssh invocation in a shell command."""
+def _tokenize_shell(command: str) -> list[str]:
+    """Tokenize a shell command while separating chaining operators (;, &&, ||, |)."""
     try:
-        tokens = shlex.split(command)
+        lex = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+        lex.whitespace_split = True
+        return list(lex)
     except ValueError:
-        tokens = command.split()
+        return command.split()
 
-    idx = -1
-    for i, tok in enumerate(tokens):
-        if tok == "ssh":
-            idx = i
-            break
-    if idx < 0:
-        return "", ""
 
-    i = idx + 1
-    host = ""
+def _extract_all_ssh_invocations(command: str) -> list[tuple[str, str]]:
+    """Extract all (host, remote_command) pairs from chained ssh invocations."""
+    tokens = _tokenize_shell(command)
+    separators = {"&&", "||", ";", "|"}
+    invocations: list[tuple[str, str]] = []
+
+    i = 0
     while i < len(tokens):
-        tok = tokens[i]
-        if tok in ("&&", "||", ";", "|"):
-            break
-        if tok in _SSH_VALUE_FLAGS:
-            i += 2
-            continue
-        if tok.startswith("-"):
+        if tokens[i] != "ssh":
             i += 1
             continue
-        host = tok.split("@", 1)[-1]
         i += 1
-        break
-
-    if not host:
-        return "", ""
-
-    remote_tokens: list[str] = []
-    while i < len(tokens):
-        tok = tokens[i]
-        if tok in ("&&", "||", ";", "|"):
+        host = ""
+        while i < len(tokens):
+            tok = tokens[i]
+            if tok in separators:
+                break
+            if tok in _SSH_VALUE_FLAGS:
+                i += 2
+                continue
+            if tok.startswith("-"):
+                i += 1
+                continue
+            host = tok.split("@", 1)[-1]
+            i += 1
             break
-        remote_tokens.append(tok)
-        i += 1
 
-    return host, " ".join(remote_tokens).strip()
+        remote_tokens: list[str] = []
+        while i < len(tokens):
+            tok = tokens[i]
+            if tok in separators:
+                break
+            remote_tokens.append(tok)
+            i += 1
+
+        if host:
+            invocations.append((host, " ".join(remote_tokens).strip()))
+
+    return invocations
+
+
+def _extract_ssh_target_and_remote(command: str) -> tuple[str, str]:
+    """Extract (host, remote_command) from the first ssh invocation in a shell command."""
+    invocations = _extract_all_ssh_invocations(command)
+    return invocations[0] if invocations else ("", "")
 
 
 def _is_readonly_remote(remote: str) -> bool:
@@ -97,6 +109,42 @@ def _is_readonly_remote(remote: str) -> bool:
     return all(bool(_REMOTE_READONLY_START_RE.match(seg)) for seg in segments)
 
 
+def _extract_write_path(args: dict[str, Any]) -> str:
+    for key in ("TargetFile", "AbsolutePath", "Path", "file_path", "notebook_path", "path"):
+        val = args.get(key)
+        if val:
+            return str(val)
+    return ""
+
+
+def _extract_write_content(args: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for key in ("CodeContent", "ReplacementContent", "Content", "Replacement", "content", "new_string"):
+        val = args.get(key)
+        if isinstance(val, str) and val:
+            parts.append(val)
+
+    # Antigravity multi_replace_file_content chunks
+    chunks = args.get("ReplacementChunks")
+    if isinstance(chunks, list):
+        for chunk in chunks:
+            if isinstance(chunk, dict):
+                rep = chunk.get("ReplacementContent")
+                if isinstance(rep, str) and rep:
+                    parts.append(rep)
+
+    # Claude Code MultiEdit edits
+    edits = args.get("edits")
+    if isinstance(edits, list):
+        for edit in edits:
+            if isinstance(edit, dict):
+                ns = edit.get("new_string")
+                if isinstance(ns, str) and ns:
+                    parts.append(ns)
+
+    return "\n".join(parts)
+
+
 def evaluate_pre_tool(
     action: str,
     args: dict[str, Any],
@@ -106,21 +154,10 @@ def evaluate_pre_tool(
     repo_root = cfg.get("repo_root", "")
 
     if action == "write":
-        raw_path = (
-            args.get("Path")
-            or args.get("file_path")
-            or args.get("notebook_path")
-            or ""
-        )
-        content = (
-            args.get("Content")
-            or args.get("Replacement")
-            or args.get("content")
-            or args.get("new_string")
-            or ""
-        )
+        raw_path = _extract_write_path(args)
+        content = _extract_write_content(args)
         if raw_path:
-            target = _resolve_target(str(raw_path), repo_root)
+            target = _resolve_target(raw_path, repo_root)
             for ro in cfg.get("read_only", []):
                 ro_path = _resolve_target(str(ro), repo_root)
                 if _is_under(target, ro_path):
@@ -160,15 +197,15 @@ def evaluate_pre_tool(
                 return ("deny", rid, f"[{rid}] {reason}")
 
         if cfg.get("hpc_ssh_guard") and _SSH_CMD_RE.search(cmd):
-            host, remote = _extract_ssh_target_and_remote(cmd)
             configured_hosts = [str(h) for h in cfg.get("hpc_hosts", []) if str(h).strip()]
-            host_matches = bool(host) and (not configured_hosts or host in configured_hosts)
-            if host_matches and not _is_readonly_remote(remote):
-                return (
-                    "force_ask",
-                    "hpc-ssh.remote-write",
-                    f"[hpc-ssh.remote-write] Non-read-only SSH command to '{host}' requires explicit user approval.",
-                )
+            for host, remote in _extract_all_ssh_invocations(cmd):
+                host_matches = bool(host) and (not configured_hosts or host in configured_hosts)
+                if host_matches and not _is_readonly_remote(remote):
+                    return (
+                        "force_ask",
+                        "hpc-ssh.remote-write",
+                        f"[hpc-ssh.remote-write] Non-read-only SSH command to '{host}' requires explicit user approval.",
+                    )
 
         for rule in cfg.get("force_ask_shell", []):
             pat = rule.get("pattern", "")

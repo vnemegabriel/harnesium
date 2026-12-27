@@ -19,7 +19,17 @@ from engine.session import build_session_summary
 from engine.telemetry import record_event
 
 _SHELL_TOOLS = {"run_command", "Bash", "bash"}
-_WRITE_TOOLS = {"write_file", "edit_file", "Write", "Edit", "MultiEdit", "NotebookEdit"}
+_WRITE_TOOLS = {
+    "write_file",
+    "edit_file",
+    "write_to_file",
+    "replace_file_content",
+    "multi_replace_file_content",
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "NotebookEdit",
+}
 
 
 def detect_runtime(payload: dict[str, Any]) -> str:
@@ -145,12 +155,17 @@ def main() -> int:
             execution_num=exec_num,
         )
 
-        if outcome in ("continue", "escalate") or rule_id == "stop.pass":
+        if outcome in ("continue", "escalate") or rule_id in ("stop.pass", "stop.budget-exhausted"):
+            logged_outcome = (
+                "budget_exhausted"
+                if rule_id == "stop.budget-exhausted"
+                else (outcome if outcome != "allow" else "pass")
+            )
             record_event(
                 runtime=runtime,
                 event="Stop",
                 repo=cfg["repo_name"],
-                outcome=outcome if outcome != "allow" else "pass",
+                outcome=logged_outcome,
                 rule_id=rule_id,
                 detail=msg,
             )

@@ -15,25 +15,30 @@ if str(ROOT) not in sys.path:
 from engine.config import get_root
 
 
-def load_known_rules(root: Path) -> set[str]:
-    rules: set[str] = set()
+def load_known_rules(root: Path) -> tuple[set[str], set[str]]:
+    """Return (safety_rules, check_rules) discovered from profile definitions."""
+    safety_rules: set[str] = set()
+    check_rules: set[str] = set()
     prof_dir = root / "profiles"
     if not prof_dir.is_dir():
-        return rules
+        return safety_rules, check_rules
     for p in sorted(prof_dir.glob("*.json")):
         try:
             data = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
-        for key in ("deny_shell", "force_ask_shell", "builtin_checks"):
+        for key in ("deny_shell", "force_ask_shell"):
             for item in data.get(key, []):
                 if isinstance(item, dict) and item.get("id"):
-                    rules.add(str(item["id"]))
+                    safety_rules.add(str(item["id"]))
+        for item in data.get("builtin_checks", []):
+            if isinstance(item, dict) and item.get("id"):
+                check_rules.add(str(item["id"]))
         if data.get("clean_room_enabled"):
-            rules.add("clean-room.ip-boundary")
+            safety_rules.add("clean-room.ip-boundary")
         if data.get("hpc_ssh_guard"):
-            rules.add("hpc-ssh.remote-write")
-    return rules
+            safety_rules.add("hpc-ssh.remote-write")
+    return safety_rules, check_rules
 
 
 def main() -> int:
@@ -72,11 +77,22 @@ def main() -> int:
         print("top_rules:", by_rule.most_common(10))
         return 0
 
-    # prune: list profile rules never triggered
-    known = load_known_rules(root)
-    unused = sorted(known - set(by_rule.keys()))
-    print(f"total_events: {len(rows)} | known_profile_rules: {len(known)} | never_triggered: {len(unused)}")
-    for rid in unused:
+    # prune: distinguish prunable check/advisory rules from safety invariants (keep by default)
+    safety_rules, check_rules = load_known_rules(root)
+    triggered = set(by_rule.keys())
+    unused_checks = sorted(check_rules - triggered)
+    unused_safety = sorted(safety_rules - triggered)
+    total_known = len(safety_rules | check_rules)
+    print(
+        f"total_events: {len(rows)} | known_profile_rules: {total_known} | "
+        f"prune_candidates_checks: {len(unused_checks)} | "
+        f"safety_guardrails_untriggered: {len(unused_safety)}"
+    )
+    print("Prune candidates (checks/advisory rules never triggered):")
+    for rid in unused_checks:
+        print(f"  - {rid}")
+    print("Safety guardrails (never triggered — keep by default):")
+    for rid in unused_safety:
         print(f"  - {rid}")
     return 0
 

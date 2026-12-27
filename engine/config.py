@@ -120,6 +120,7 @@ def load_config(cwd: str | None) -> dict[str, Any]:
         "hpc_hosts": [],
         "stop_max_retries": int(repo_manifest.get("stop_max_retries", 2)),
         "stop_budget_seconds": int(repo_manifest.get("stop_budget_seconds", 60)),
+        "require_acceptance": bool(repo_manifest.get("require_acceptance", False)),
     }
 
     list_keys = (
