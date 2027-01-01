@@ -131,6 +131,7 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 
 ## Repository Map
 
+- `docs/arch/` — Versioned architecture record: current state, changelog, ADRs, and the methodology the `archivist` subagent (`.claude/agents/archivist.md`, `/arch-sync`) follows. Check with `python3 tools/archcheck.py`.
 - `docs/architecture-guide.html` — Standalone interactive architecture diagram, dual-runtime wire simulator, and manifest builder (open directly in any browser).
 - `bin/hook.py` — Unified lifecycle hook entrypoint (`SessionStart`, `PreToolUse`, `Stop`).
 - `bin/loop.py` — Headless fresh-context outer loop driver (`agy -p` / `claude -p`) writing `ledger.jsonl`.
