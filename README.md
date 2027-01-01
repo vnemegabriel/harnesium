@@ -133,7 +133,7 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 
 - `docs/architecture-guide.html` — Standalone interactive architecture diagram, dual-runtime wire simulator, and manifest builder (open directly in any browser).
 - `bin/hook.py` — Unified lifecycle hook entrypoint (`SessionStart`, `PreToolUse`, `Stop`).
-- `bin/loop.py` — Headless fresh-context outer loop driver (`agy -p` / `claude -p`) writing `ledger.jsonl`.
+- `bin/loop.py` — Headless fresh-context outer loop driver (`agy -p` / `claude -p` / `--runtime custom --agent-cmd`) writing `ledger.jsonl`. Ratchet semantics: a round is kept only if the oracle passes, otherwise the working tree is restored to the last accepted snapshot (git-backed; never touches HEAD, the index or the stash). `--holdout-cmd` runs every `--holdout-every` accepts and once more before success; `--done-cmd` ends the loop early. Agent/oracle timeouts kill the process tree and count as rejects. Exit codes: `0` ok, `1` no accept / reject cap, `2` config error, `3` holdout failed.
 - `bin/rrsi.py` — Telemetry summary and dead-rule pruning report (`python3 bin/rrsi.py summary | prune | tail`).
 - `engine/` — Pure Python 3 stdlib modules (`config.py`, `guard.py`, `gates.py`, `checks.py`, `session.py`, `telemetry.py`).
 - `profiles/` — Pre-project declarative profiles (`base`, `openfoam`, `markdown-docs`, `latex`, `clean-room`, `hpc-ssh`).
@@ -141,6 +141,7 @@ cp examples/cfd-openfoam.harness.json /path/to/your-project/.agents/harness.json
 - `workflows/` — Antigravity `run_workflow` templates (`implement_critic_gate.py`, `parallel_audit.py`).
 - `local_repos.example.json` — Template for gitignored `local_repos.json` local path overrides.
 - `tests/test_harness.py` — End-to-end unit tests for both Antigravity and Claude Code wire payloads.
+- `tests/test_loop.py` — Outer-loop tests: holdout cadence, revert of rejected rounds, timeouts.
 
 ## Verification & RRSI Commands
 
