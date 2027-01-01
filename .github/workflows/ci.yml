@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+        exclude:
+          - os: macos-latest
+            python: "3.10"
+    env:
+      PYTHONUTF8: "0"   # do not mask locale-encoding bugs; Windows users rarely set UTF-8 mode
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Unit tests
+        shell: bash
+        run: |
+          export HARNESIUM_ROOT="$PWD"
+          python -m unittest discover -s tests -v
+
+      - name: Hook smoke test (bash)
+        shell: bash
+        run: python tests/smoke_hook.py
+
+      - name: Hook smoke test (PowerShell)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python tests\smoke_hook.py
+
+      - name: Hook smoke test (cmd, py launcher)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: py -3 tests\smoke_hook.py
